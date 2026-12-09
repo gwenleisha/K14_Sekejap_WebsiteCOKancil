@@ -12,6 +12,7 @@ backend/.env
 database/*.db
 database/*.db-wal
 database/*.db-shm
+database/receipts/
 
 # OS / editor
 .DS_Store
