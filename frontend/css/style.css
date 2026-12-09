@@ -206,16 +206,15 @@ footer{background:#2B2623;color:#D9CDB5}
 @media (prefers-reduced-motion:reduce){.pd .eye,.say,.bam,.stk.big,.ticket .pd.bob{animation:none}.btn,.btn:hover{transition:none;transform:none}}
 
 /* ===== Panda ngintip: gerak & kedip ===== */
-.peek .hd,.peek .paw,.peek .ear,.peek .pup{transform-box:fill-box}
+.peek .hd,.peek .paw,.peek .ear{transform-box:fill-box}
 .peek{animation:bob 3.2s ease-in-out infinite}
 .peek .hd{transform-origin:50% 100%;animation:tilt 6s ease-in-out infinite}
 .peek .paw{transform-origin:50% 50%;animation:wave 2.6s ease-in-out infinite}.peek .paw.r{animation-delay:1.3s}
 .peek .ear{transform-origin:50% 100%;animation:twitch 5s infinite}.peek .ear.r{animation-delay:2.4s}
-.peek .pup{animation:look 7s ease-in-out infinite}
-.peek .eye{animation:blink2 3.6s infinite}
+.peek .eye{transform-box:fill-box;transform-origin:center;animation:blink2 4s infinite}
 @keyframes tilt{0%,100%{rotate:0deg}25%{rotate:-5deg}75%{rotate:5deg}}
 @keyframes wave{0%,55%,100%{translate:0 0}28%{translate:0 -6px}}
 @keyframes twitch{0%,88%,100%{rotate:0deg}92%{rotate:-14deg}96%{rotate:5deg}}
 @keyframes look{0%,30%,100%{translate:0 0}40%,58%{translate:-2px 0}70%,88%{translate:2px 0}}
-@keyframes blink2{0%,86%,100%{transform:scaleY(1)}88%{transform:scaleY(.08)}90%{transform:scaleY(1)}92%{transform:scaleY(.08)}94%{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.peek,.peek .hd,.peek .paw,.peek .ear,.peek .pup,.peek .eye{animation:none}}
+@keyframes blink2{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@media (prefers-reduced-motion:reduce){.peek,.peek .hd,.peek .paw,.peek .ear,.peek .eye{animation:none}}
