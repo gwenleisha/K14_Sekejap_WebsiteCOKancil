@@ -98,7 +98,7 @@ function render0() {
 
   if (s.step === 'menu') {
     a.innerHTML = `<div class="w pg"><button class="back" onclick="go('home')">‹ Semua vendor</button>${prog(1)}<h1>${s.v.n}</h1><p style="color:var(--muted);margin:0">${s.v.d}. Semua pesanan dibungkus.</p>
-  <div class="two"><div class="mgrid">` + s.v.m.map((m, i) => {
+  <div class="two"><div class="mlist">` + s.v.m.map((m, i) => {
       const q = s.cart[i] || 0;
       const ok = m[4] !== false;
       return `<div class="item${ok ? '' : ' off'}"><div class="ph">${art(m[3], m[0])}</div><div><b>${m[0]}</b><small>${m[2]}</small><div class="pr">${rp(m[1])}</div></div><div class="qty">${!ok ? '<span class="hbs">Habis</span>' : q ? `<button onclick="chg(${i},-1)" aria-label="Kurangi ${m[0]}">−</button><b>${q}</b><button onclick="chg(${i},1)" aria-label="Tambah ${m[0]}">+</button>` : `<button class="add" onclick="chg(${i},1)">Tambah</button>`}</div></div>`;

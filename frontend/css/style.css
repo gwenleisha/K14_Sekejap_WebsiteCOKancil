@@ -218,3 +218,20 @@ footer{background:#2B2623;color:#D9CDB5}
 @keyframes look{0%,30%,100%{translate:0 0}40%,58%{translate:-2px 0}70%,88%{translate:2px 0}}
 @keyframes blink2{0%,90%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @media (prefers-reduced-motion:reduce){.peek,.peek .hd,.peek .paw,.peek .ear,.peek .eye{animation:none}}
+/* ===== Menu vendor: list menyamping ala GoFood/GrabFood ===== */
+.mlist{background:var(--surface);border-radius:28px;padding:4px 22px;box-shadow:var(--sh)}
+.mlist .item,.mlist .item:first-child,.mlist .item:last-child{display:grid;grid-template-columns:104px 1fr auto;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.mlist .item:last-child{border-bottom:0}
+.mlist .item .ph{width:104px;height:104px;border-radius:20px;box-shadow:none}
+.mlist .item b{font-family:Fredoka;font-size:17px;font-weight:600;line-height:1.25}
+.mlist .item small{display:block;margin-top:2px}
+.mlist .pr{font-weight:700;margin-top:8px}
+.mlist .qty{justify-content:flex-end;min-width:118px}
+.mlist .qty .add{width:auto;padding:9px 22px;border-radius:12px;font-size:14px}
+.mlist .hbs{width:auto;padding:8px 14px;font-size:14px}
+@media (max-width:600px){
+  .mlist{padding:2px 14px;border-radius:22px}
+  .mlist .item,.mlist .item:first-child,.mlist .item:last-child{grid-template-columns:84px 1fr;gap:4px 14px;padding:14px 0}
+  .mlist .item .ph{width:84px;height:84px;grid-row:span 2}
+  .mlist .qty{grid-column:2;justify-content:flex-start;min-width:0}
+}
