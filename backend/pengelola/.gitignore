@@ -1,0 +1,2 @@
+# File rahasia lokal: password dan kunci session pengelola. Jangan di-commit.
+.env
