@@ -1,0 +1,59 @@
+{# base.html: kerangka semua halaman panel pengelola. #}
+{# Setelah login: menu samping (sidebar) + judul halaman + isi. Sebelum login: isi di tengah layar. #}
+{# Halaman lain menulis {% extends "base.html" %} lalu mengisi blok-blok di bawah. #}
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1280">
+  <title>{% block judul %}Pengelola{% endblock %} · Sekejap Pengelola</title>
+  {% block kepala %}{% endblock %}
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+{% if session.get("pengelola") %}
+<div class="tata-letak">
+  <aside class="sidebar">
+    <a class="merek" href="{{ url_for('ringkasan') }}"><span class="titik"></span>Sekejap<small>Pengelola</small></a>
+    <nav class="navigasi" aria-label="Menu pengelola">
+      <a href="{{ url_for('ringkasan') }}" {% if request.endpoint == "ringkasan" %}class="aktif" aria-current="page"{% endif %}>Ringkasan</a>
+      <a href="{{ url_for('halaman_pesanan') }}" {% if request.endpoint in ["halaman_pesanan", "detail_pesanan"] %}class="aktif" aria-current="page"{% endif %}>Pesanan</a>
+      <a href="{{ url_for('halaman_aktivitas') }}" {% if request.endpoint == "halaman_aktivitas" %}class="aktif" aria-current="page"{% endif %}>Aktivitas</a>
+      <a href="{{ url_for('halaman_laporan') }}" {% if request.endpoint == "halaman_laporan" %}class="aktif" aria-current="page"{% endif %}>Laporan pendapatan</a>
+      <a href="{{ url_for('halaman_vendor') }}" {% if request.endpoint in ["halaman_vendor", "vendor_baru", "detail_vendor", "informasi_vendor", "laporan_vendor", "aksi_menu"] %}class="aktif" aria-current="page"{% endif %}>Vendor &amp; menu</a>
+    </nav>
+    <div class="sidebar-bawah">
+      <a href="{{ alamat_pembeli }}" target="_blank" rel="noopener">Buka website pembeli ↗</a>
+      <p>Masuk sebagai <b>{{ session.get("pengelola") }}</b></p>
+      <a href="{{ url_for('logout') }}">Keluar</a>
+    </div>
+  </aside>
+  <main class="konten">
+    <header class="kepala-halaman">
+      <div>
+        <div class="remah">{% block remah %}{% endblock %}</div>
+        <h1>{% block judul_halaman %}{% endblock %}</h1>
+      </div>
+      <div class="aksi-halaman">{% block aksi_halaman %}{% endblock %}</div>
+    </header>
+{% else %}
+<main class="halaman-tamu">
+{% endif %}
+
+    {# Pesan flash: muncul sekali setelah aksi berhasil (hijau) atau gagal (merah). #}
+    {% for jenis, isi in get_flashed_messages(with_categories=true) %}
+    <div class="flash flash-{{ jenis }}" role="alert">{{ isi }}</div>
+    {% endfor %}
+
+    {% block isi %}{% endblock %}
+
+{% if session.get("pengelola") %}
+  </main>
+</div>
+{% else %}
+</main>
+{% endif %}
+</body>
+</html>

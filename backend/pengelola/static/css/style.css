@@ -1,0 +1,582 @@
+/* style.css
+   Tampilan panel pengelola Sekejap.
+   Dibuat untuk layar laptop (lebar minimal 1180px), dengan gaya tenang dan tanpa animasi.
+   Warna utama tetap diambil dari desain Sekejap (cokelat dan oranye), tetapi dipakai secukupnya
+   supaya panel terlihat seperti aplikasi kerja, bukan halaman promosi. */
+
+/* ---------- 1. Design tokens (CSS variables) ---------- */
+:root {
+  /* warna dasar */
+  --latar: #F6F3EE;         /* latar halaman */
+  --permukaan: #FFFFFF;     /* latar kartu dan input */
+  --permukaan-2: #FBF8F3;   /* kepala tabel, kotak info */
+  --garis: #E6DED1;         /* garis tipis antar baris */
+  --garis-input: #D6CBB9;   /* garis input dan tombol putih */
+  --teks: #2B2118;          /* teks utama */
+  --redup: #7A6A58;         /* teks keterangan */
+
+  /* warna merek Sekejap */
+  --utama: #6B4423;         /* cokelat: tombol utama, tautan */
+  --utama-gelap: #54341A;
+  --utama-teks: #FFF8E8;    /* teks di atas warna cokelat */
+  --aksen: #E0783A;         /* oranye: titik merek di menu samping */
+  --sidebar: #2E2117;       /* latar menu samping */
+  --sidebar-teks: #D9CBB4;
+
+  /* warna status */
+  --hijau: #36611F;
+  --hijau-latar: #E6F0DA;
+  --oranye: #9A4A16;
+  --abu: #6B5F51;
+  --abu-latar: #EFEAE2;
+  --merah: #A1281D;
+  --merah-latar: #FBE6E3;
+  --biru: #2F5C85;
+  --biru-latar: #E4EDF6;
+
+  /* huruf */
+  --font: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-merek: 'Fraunces', Georgia, serif;
+
+  /* ukuran */
+  --lebar-sidebar: 232px;
+  --radius: 10px;
+  --radius-kecil: 7px;
+  --bayangan: 0 1px 2px rgba(43, 33, 24, .06);
+}
+
+/* ---------- 2. Dasar ---------- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-width: 1180px;
+  background: var(--latar);
+  color: var(--teks);
+  font-family: var(--font);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+
+h1, h2 { margin: 0; line-height: 1.25; }
+h1 { font-size: 24px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+h2 { font-size: 15px; font-weight: 700; }
+a { color: var(--utama); }
+p { margin: 0 0 12px; }
+:focus-visible { outline: 2px solid var(--utama); outline-offset: 2px; }
+
+.redup { color: var(--redup); }
+.kecil { font-size: 13px; }
+.tebal { font-weight: 600; }
+.blok { display: block; }
+.kanan { text-align: right; }
+.satu-baris { white-space: nowrap; }
+
+/* ---------- 3. Tata letak: sidebar kiri + konten ---------- */
+.tata-letak {
+  display: grid;
+  grid-template-columns: var(--lebar-sidebar) 1fr;
+  min-height: 100vh;
+  /* kolom kiri diberi warna gelap supaya sidebar tetap penuh sampai bawah halaman */
+  background: linear-gradient(to right, var(--sidebar) var(--lebar-sidebar), var(--latar) var(--lebar-sidebar));
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px;
+  background: var(--sidebar);
+  color: var(--sidebar-teks);
+}
+
+.merek {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 10px 22px;
+  color: #FFF8E8;
+  font-family: var(--font-merek);
+  font-size: 22px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.merek small {
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sidebar-teks);
+}
+.titik {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #C98B5A;
+  box-shadow: 7px 0 0 -2px var(--aksen);
+  margin-right: 6px;
+}
+
+.navigasi { display: flex; flex-direction: column; gap: 2px; }
+.navigasi a {
+  padding: 9px 12px;
+  border-radius: var(--radius-kecil);
+  color: var(--sidebar-teks);
+  text-decoration: none;
+  font-weight: 500;
+}
+.navigasi a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+.navigasi a.aktif { background: rgba(224, 120, 58, .18); color: #fff; font-weight: 600; }
+
+.sidebar-bawah {
+  margin-top: auto;
+  padding: 14px 12px 0;
+  border-top: 1px solid rgba(255, 255, 255, .1);
+  font-size: 13px;
+}
+.sidebar-bawah a {
+  display: block;
+  color: var(--sidebar-teks);
+  text-decoration: none;
+  padding: 4px 0;
+}
+.sidebar-bawah a:hover { color: #fff; }
+.sidebar-bawah p { margin: 10px 0 4px; }
+.sidebar-bawah b { color: #fff; }
+
+.konten { padding: 28px 36px 48px; max-width: 1360px; }
+
+.kepala-halaman {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.remah { font-size: 13px; color: var(--redup); min-height: 20px; }
+.remah a { color: var(--redup); }
+.aksi-halaman { display: flex; gap: 8px; align-items: center; }
+.aksi-halaman form { margin: 0; }
+
+/* ---------- 4. Kartu, angka ringkasan, grid ---------- */
+.kartu {
+  background: var(--permukaan);
+  border: 1px solid var(--garis);
+  border-radius: var(--radius);
+  box-shadow: var(--bayangan);
+  margin-bottom: 20px;
+}
+.kartu-isi { padding: 18px 20px; }
+.kartu-kepala {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--garis);
+  font-size: 13.5px;
+}
+.kartu-kepala a { font-weight: 600; text-decoration: none; }
+
+.statistik {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.statistik .kartu { margin: 0; }
+.label-angka { display: block; color: var(--redup); font-size: 13px; font-weight: 500; }
+.angka { display: block; font-size: 26px; font-weight: 700; margin: 4px 0 2px; }
+.angka small { font-size: 15px; font-weight: 500; color: var(--redup); }
+
+.grid-dua {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+.grid-informasi {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: 16px 32px;
+  align-items: start;
+}
+.grid-informasi .grup-tombol { grid-column: 1 / -1; justify-content: flex-start; margin-top: 4px; }
+
+/* tab "Menu" | "Informasi vendor" di halaman satu vendor */
+.tab-halaman {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--garis);
+}
+.tab-halaman a {
+  margin-bottom: -1px;
+  padding: 9px 14px;
+  border-bottom: 2px solid transparent;
+  color: var(--redup);
+  font-weight: 600;
+  text-decoration: none;
+}
+.tab-halaman a span { margin-left: 4px; color: var(--redup); font-weight: 500; }
+.tab-halaman a:hover { color: var(--teks); }
+.tab-halaman a.aktif { color: var(--utama); border-bottom-color: var(--utama); }
+
+/* ---------- 5. Tabel ---------- */
+.tabel { width: 100%; border-collapse: collapse; }
+.tabel th {
+  padding: 9px 14px;
+  white-space: nowrap;
+  background: var(--permukaan-2);
+  border-bottom: 1px solid var(--garis);
+  color: var(--redup);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.tabel td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--garis);
+  vertical-align: middle;
+}
+/* tabel yang isinya bisa beberapa baris (daftar pesanan) dibuat rata atas */
+.tabel-atas td { vertical-align: top; }
+.tabel-atas td .tombol-kecil { margin: -6px 0; }
+.tabel tbody tr:last-child td { border-bottom: 0; }
+.tabel tbody tr:hover td { background: #FDFBF8; }
+.tabel th.kanan { text-align: right; }
+.tabel .sel-gambar { width: 56px; padding-right: 0; }
+/* baris jumlah di bawah tabel (total) */
+.tabel tfoot td {
+  padding: 11px 14px;
+  border-top: 1px solid var(--garis);
+  background: var(--permukaan-2);
+  font-weight: 700;
+}
+.sel-waktu { white-space: nowrap; }
+
+.tautan-tabel { color: var(--teks); font-weight: 600; text-decoration: none; }
+.tautan-tabel:hover { color: var(--utama); text-decoration: underline; }
+.kosong { color: var(--redup); text-align: center; padding: 26px 14px !important; }
+.catatan { margin-top: 4px; color: var(--oranye); font-size: 13px; }
+
+/* ---------- 6. Lencana status ---------- */
+.lencana {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.lencana-buka { background: var(--hijau-latar); color: var(--hijau); }
+.lencana-tutup { background: var(--abu-latar); color: var(--abu); }
+.lencana-dibayar { background: var(--biru-latar); color: var(--biru); }
+.lencana-di_vendor { background: var(--biru); color: #fff; }        /* menunggu diambil */
+.lencana-diambil { background: var(--utama); color: var(--utama-teks); }  /* kode sedang dibuka */
+.lencana-selesai { background: var(--hijau-latar); color: var(--hijau); }
+.lencana-batal { background: var(--merah-latar); color: var(--merah); }
+/* box-shadow dipakai sebagai garis tepi supaya ukuran lencana tidak berubah */
+.lencana-menunggu { background: var(--permukaan); color: var(--redup); box-shadow: inset 0 0 0 1px var(--garis-input); }
+
+/* lencana pihak di halaman Aktivitas */
+.lencana-pembeli { background: var(--biru-latar); color: var(--biru); }
+.lencana-pengelola { background: #F1E7DC; color: var(--utama); }
+.lencana-sistem { background: var(--abu-latar); color: var(--abu); }
+
+/* ---------- 7. Tombol ---------- */
+.tombol {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1px solid var(--utama);
+  border-radius: var(--radius-kecil);
+  background: var(--utama);
+  color: var(--utama-teks);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tombol:hover { background: var(--utama-gelap); border-color: var(--utama-gelap); }
+
+.tombol-garis { background: var(--permukaan); color: var(--teks); border-color: var(--garis-input); }
+.tombol-garis:hover { background: var(--permukaan-2); border-color: var(--redup); }
+
+.tombol-bahaya { background: var(--permukaan); color: var(--merah); border-color: #E7C4BF; }
+.tombol-bahaya:hover { background: var(--merah-latar); border-color: var(--merah); }
+
+.tombol-kecil { padding: 6px 11px; font-size: 13px; }
+.tombol-penuh { width: 100%; margin-top: 18px; }
+
+.grup-tombol { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.grup-tombol form { margin: 0; }
+.kartu-form .grup-tombol { justify-content: flex-start; margin-top: 18px; }
+
+/* tombol kecil berbentuk pil untuk menandai menu tersedia / habis */
+.saklar {
+  min-width: 82px;
+  padding: 5px 10px;
+  border: 1px solid var(--garis-input);
+  border-radius: 999px;
+  background: var(--abu-latar);
+  color: var(--abu);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.saklar-nyala { background: var(--hijau-latar); color: var(--hijau); border-color: #BFD3A8; }
+
+/* ---------- 8. Form ---------- */
+.form label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: 13.5px; }
+.form label:first-child,
+.dua-isian label { margin-top: 0; }
+
+input,
+select {
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--garis-input);
+  border-radius: var(--radius-kecil);
+  background: var(--permukaan);
+  color: var(--teks);
+  font: inherit;
+}
+input:focus,
+select:focus { outline: 2px solid rgba(107, 68, 35, .25); border-color: var(--utama); }
+input:disabled { background: var(--permukaan-2); color: var(--redup); }
+
+.bantuan { display: block; margin-top: 5px; color: var(--redup); font-size: 12.5px; }
+.dua-isian { display: grid; grid-template-columns: 200px 1fr; gap: 16px; }
+.kartu-form { max-width: 760px; }
+.info {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-kecil);
+  background: var(--permukaan-2);
+  border: 1px solid var(--garis);
+  color: var(--redup);
+}
+
+/* ---------- 9. Pilihan gambar dan gambar kecil ---------- */
+.pilih-gambar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(62px, 1fr));
+  gap: 6px;
+}
+.pilih-gambar label { margin: 0; font-weight: 400; cursor: pointer; }
+.pilih-gambar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+.kotak-gambar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 5px 3px 4px;
+  border: 1px solid var(--garis);
+  border-radius: var(--radius-kecil);
+  background: var(--permukaan-2);
+}
+.kotak-gambar img,
+.kotak-gambar i {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--redup);
+}
+.kotak-gambar small {
+  font-size: 10.5px;
+  color: var(--redup);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pilih-gambar input:checked + .kotak-gambar {
+  border-color: var(--utama);
+  box-shadow: 0 0 0 1px var(--utama);
+  background: #F7EEE4;
+}
+.pilih-gambar input:focus-visible + .kotak-gambar { outline: 2px solid var(--utama); outline-offset: 1px; }
+
+.gambar-kecil {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--garis);
+  border-radius: var(--radius-kecil);
+  background: var(--permukaan-2);
+  object-fit: contain;
+}
+.gambar-ilustrasi { color: var(--redup); font-size: 12px; font-weight: 700; }
+
+/* ---------- 10. Daftar menu di halaman detail vendor ---------- */
+/* Kepala daftar dan setiap baris memakai kolom yang sama persis supaya rapi sejajar:
+   gambar | nama | harga | gambar | tombol simpan | stok | hapus */
+.baris-menu {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 120px 150px 76px 92px 72px;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--garis);
+}
+.baris-menu:last-child { border-bottom: 0; }
+.baris-menu > form { margin: 0; }
+/* display: contents membuat isi form ikut kolom grid baris-menu (form-nya tetap berfungsi) */
+.baris-menu > .form-ubah-menu { display: contents; }
+.kepala-menu {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  background: var(--permukaan-2);
+  color: var(--redup);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+.baris-menu.habis input[name="nama"] { color: var(--redup); text-decoration: line-through; }
+
+.form-tambah-menu {
+  display: grid;
+  grid-template-columns: 1fr 140px 160px auto;
+  gap: 12px;
+  align-items: end;
+}
+.form-tambah-menu label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13.5px; }
+
+/* ---------- 11. Tab saringan vendor di halaman pesanan ---------- */
+.tab { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tab a {
+  padding: 6px 12px;
+  border: 1px solid var(--garis-input);
+  border-radius: 999px;
+  background: var(--permukaan);
+  color: var(--teks);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.tab a span { margin-left: 4px; color: var(--redup); }
+.tab a.aktif { background: var(--utama); border-color: var(--utama); color: var(--utama-teks); }
+.tab a.aktif span { color: var(--utama-teks); }
+
+/* ---------- 12. Pesan flash, login, halaman pesan ---------- */
+.flash {
+  margin-bottom: 18px;
+  padding: 10px 14px;
+  border: 1px solid;
+  border-radius: var(--radius-kecil);
+  font-weight: 500;
+}
+.flash-sukses { background: var(--hijau-latar); border-color: #C3D8AC; color: var(--hijau); }
+.flash-error { background: var(--merah-latar); border-color: #EBC3BD; color: var(--merah); }
+
+.halaman-tamu {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+}
+.halaman-tamu .flash { width: 400px; }
+
+.kartu-login { width: 400px; }
+.kartu-login .kartu-isi { padding: 30px 32px; }
+.kartu-login h1 { font-size: 20px; margin: 18px 0 6px; }
+.merek-login {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  color: var(--teks);
+  font-family: var(--font-merek);
+  font-size: 22px;
+  font-weight: 700;
+}
+.merek-login small {
+  color: var(--redup);
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.kartu-pesan { max-width: 520px; }
+.kartu-pesan h2 { font-size: 18px; margin-bottom: 8px; }
+
+/* ---------- 13. Aktivitas, detail pesanan, dan laporan ---------- */
+/* form saringan di halaman Aktivitas: vendor | pihak | tombol */
+.form-saring { display: flex; align-items: flex-end; gap: 12px; }
+.form-saring label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 13.5px; }
+.form-saring select { width: 260px; }
+
+/* daftar aktivitas singkat di halaman Ringkasan */
+.daftar-aktivitas { list-style: none; margin: 0; padding: 0; }
+.daftar-aktivitas li {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--garis);
+}
+.daftar-aktivitas li:last-child { border-bottom: 0; }
+.daftar-aktivitas li.kosong { display: block; }
+
+/* riwayat aktivitas satu pesanan, dari yang paling awal */
+.linimasa { list-style: none; margin: 0; padding: 4px 20px; }
+.linimasa li {
+  display: grid;
+  grid-template-columns: 130px 96px 1fr;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--garis);
+}
+.linimasa li:last-child { border-bottom: 0; }
+.linimasa .lencana { justify-self: start; }  /* lencana tidak melebar memenuhi kolomnya */
+.linimasa li.redup { display: block; }
+
+/* daftar "judul: isi" di kartu Informasi pesanan */
+.daftar-info {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px 16px;
+  margin: 0;
+}
+.daftar-info dt { color: var(--redup); font-size: 13.5px; }
+.daftar-info dd { margin: 0; }
+
+.tanpa-jarak-atas { margin-top: 0; }
+
+/* ---------- 14. WhatsApp ke vendor (daftar pesanan, detail pesanan, tab Informasi vendor) ---------- */
+.info-alur { margin: 0 0 16px; }
+.grup-tombol-wa { justify-content: flex-start; flex-wrap: wrap; margin-top: 12px; }
+.label-wa { display: block; margin-top: 3px; font-size: 12px; color: var(--redup); }
+.label-wa-gagal { color: var(--merah); }
+.judul-pratinjau { margin: 14px 0 6px; font-size: 13.5px; font-weight: 600; }
+.judul-pratinjau .redup { font-weight: 400; }
+/* isi pesan WhatsApp apa adanya: baris baru tetap tampil (pre-wrap), huruf sama dengan halaman */
+.pratinjau-wa {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #E7F6E1;   /* hijau muda seperti gelembung chat WhatsApp */
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}

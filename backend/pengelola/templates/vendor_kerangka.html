@@ -1,0 +1,29 @@
+{# vendor_kerangka.html: kerangka bersama untuk halaman satu vendor. #}
+{# Berisi judul vendor, tombol buka/tutup, dan tab "Menu" | "Pendapatan & pesanan" | "Informasi vendor". #}
+{# vendor_menu.html, vendor_laporan.html, dan vendor_informasi.html memakai kerangka ini lalu mengisi blok isi_vendor. #}
+{# Butuh variabel: vendor dan halaman_aktif ("menu", "laporan", atau "informasi"). #}
+{% extends "base.html" %}
+{% block judul %}{{ vendor.nama }}{% endblock %}
+{% block remah %}<a href="{{ url_for('halaman_vendor') }}">Vendor &amp; menu</a> / {{ vendor.kode }}{% endblock %}
+{% block judul_halaman %}
+{{ vendor.nama }}
+{% if vendor.buka %}<span class="lencana lencana-buka">Buka</span>{% else %}<span class="lencana lencana-tutup">Tutup</span>{% endif %}
+{% endblock %}
+{% block aksi_halaman %}
+<form method="post" action="{{ url_for('buka_tutup_vendor', kode_vendor=vendor.kode) }}">
+  <input type="hidden" name="kembali" value="{{ halaman_aktif }}">
+  {% if vendor.buka %}
+  <button class="tombol tombol-garis" type="submit">Tutup vendor</button>
+  {% else %}
+  <button class="tombol" type="submit">Buka vendor</button>
+  {% endif %}
+</form>
+{% endblock %}
+{% block isi %}
+<nav class="tab-halaman" aria-label="Bagian vendor">
+  <a href="{{ url_for('detail_vendor', kode_vendor=vendor.kode) }}" {% if halaman_aktif == "menu" %}class="aktif" aria-current="page"{% endif %}>Menu <span>{{ vendor.menu_total }}</span></a>
+  <a href="{{ url_for('laporan_vendor', kode_vendor=vendor.kode) }}" {% if halaman_aktif == "laporan" %}class="aktif" aria-current="page"{% endif %}>Pendapatan &amp; pesanan</a>
+  <a href="{{ url_for('informasi_vendor', kode_vendor=vendor.kode) }}" {% if halaman_aktif == "informasi" %}class="aktif" aria-current="page"{% endif %}>Informasi vendor</a>
+</nav>
+{% block isi_vendor %}{% endblock %}
+{% endblock %}

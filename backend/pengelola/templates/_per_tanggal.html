@@ -1,0 +1,18 @@
+{# _per_tanggal.html: tabel pendapatan setiap tanggal (dipakai di laporan semua vendor dan laporan satu vendor). #}
+{# Butuh variabel: per_tanggal (list dari laporan.laporan_per_tanggal). #}
+<table class="tabel">
+  <thead><tr><th>Tanggal</th><th class="kanan">Dibayar</th><th class="kanan">Selesai</th><th class="kanan">Batal</th><th class="kanan">Pendapatan</th></tr></thead>
+  <tbody>
+    {% for data in per_tanggal %}
+    <tr>
+      <td>{{ data.tanggal | tanggal }}</td>
+      <td class="kanan">{{ data.dibayar }}</td>
+      <td class="kanan">{{ data.selesai }}</td>
+      <td class="kanan">{{ data.batal }}</td>
+      <td class="kanan tebal">{{ data.pendapatan | rupiah }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="5" class="kosong">Belum ada pesanan pada periode ini.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>

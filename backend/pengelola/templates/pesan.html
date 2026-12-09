@@ -1,0 +1,14 @@
+{# pesan.html: satu halaman untuk semua pesan khusus, misalnya halaman tidak ditemukan. #}
+{% extends "base.html" %}
+{% block judul %}{{ judul }}{% endblock %}
+{% block judul_halaman %}{{ judul }}{% endblock %}
+{% block isi %}
+<section class="kartu kartu-pesan">
+  <div class="kartu-isi">
+    {# Judul sudah tampil di kepala halaman saat login; sebelum login judul ditulis di sini. #}
+    {% if not session.get("pengelola") %}<h2>{{ judul }}</h2>{% endif %}
+    <p class="redup">{{ isi_pesan }}</p>
+    <a class="tombol" href="{{ alamat_tombol }}">{{ teks_tombol }}</a>
+  </div>
+</section>
+{% endblock %}

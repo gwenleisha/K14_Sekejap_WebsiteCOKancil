@@ -1,0 +1,3 @@
+{# _aktivitas.html: potongan kalimat satu aktivitas, misalnya "Budi membayar pesanan lewat QRIS". #}
+{# Butuh variabel: data (satu aktivitas dari aktivitas.susun_aktivitas), biasanya dari perulangan for. #}
+<b>{{ data.pelaku }}</b> {{ data.kalimat }}{% if data.keterangan %}: <span class="redup">{{ data.keterangan }}</span>{% endif %}

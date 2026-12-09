@@ -1,0 +1,7 @@
+{# _gambar.html: potongan kecil untuk menampilkan gambar menu/vendor berukuran kecil. #}
+{# Dipakai dengan: {% with kunci = "sate" %}{% include "_gambar.html" %}{% endwith %} #}
+{% if kunci in kunci_foto %}
+<img class="gambar-kecil" src="{{ url_for('gambar', nama_file=kunci ~ '.webp') }}" alt="">
+{% else %}
+<span class="gambar-kecil gambar-ilustrasi" title="Ilustrasi {{ kunci }}">{{ kunci[:2] | upper }}</span>
+{% endif %}
