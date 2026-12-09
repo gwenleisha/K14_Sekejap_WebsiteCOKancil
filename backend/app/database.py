@@ -47,3 +47,10 @@ def init_db() -> None:
     from . import models  # noqa: F401  (registrasi tabel)
 
     Base.metadata.create_all(bind=engine)
+    if settings.database_url.startswith("sqlite"):
+        with engine.begin() as conn:
+            cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(menu_items)").fetchall()}
+            if cols and "order_count" not in cols:
+                conn.exec_driver_sql(
+                    "ALTER TABLE menu_items ADD COLUMN order_count INTEGER NOT NULL DEFAULT 0"
+                )

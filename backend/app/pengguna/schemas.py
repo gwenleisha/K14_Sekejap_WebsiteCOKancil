@@ -1,7 +1,11 @@
-"""Skema response katalog untuk bagian Pengguna."""
+"""Skema request/response API untuk bagian Pengguna (Pydantic v2)."""
 from __future__ import annotations
 
-from pydantic import BaseModel
+import re
+
+from pydantic import BaseModel, Field, field_validator
+
+_TIME_RE = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
 
 
 class MenuItemOut(BaseModel):
@@ -29,3 +33,60 @@ class FavoriteOut(BaseModel):
     price: int
     image_key: str
     is_available: bool
+    total_ordered: int = 0
+
+
+class OrderItemIn(BaseModel):
+    menu_item_id: int
+    quantity: int = Field(ge=1, le=50)
+
+
+class OrderCreate(BaseModel):
+    vendor_code: str = Field(min_length=1, max_length=8)
+    items: list[OrderItemIn] = Field(min_length=1, max_length=50)
+    pickup_time: str = Field(description="Jam ambil hari ini, format HH:MM")
+    note: str = Field(default="", max_length=80)
+    customer_name: str = Field(min_length=1, max_length=40)
+
+    @field_validator("pickup_time")
+    @classmethod
+    def _validate_time(cls, v: str) -> str:
+        v = v.strip()
+        if not _TIME_RE.match(v):
+            raise ValueError("Format jam ambil harus HH:MM")
+        return v
+
+    @field_validator("note")
+    @classmethod
+    def _clean_note(cls, v: str) -> str:
+        return " ".join(v.split())
+
+    @field_validator("customer_name")
+    @classmethod
+    def _validate_name(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Nama pembeli tidak boleh kosong")
+        return v
+
+
+class OrderItemOut(BaseModel):
+    menu_item_id: int | None
+    name: str
+    price: int
+    quantity: int
+    subtotal: int
+
+
+class OrderOut(BaseModel):
+    token: str
+    pickup_code: str
+    vendor_code: str
+    vendor_name: str
+    customer_name: str
+    pickup_time: str
+    note: str
+    total: int
+    status: str
+    created_at: str
+    items: list[OrderItemOut]

@@ -1,15 +1,21 @@
-/* Pembungkus fetch untuk API katalog bagian Pengguna (FastAPI). */
+/* Pembungkus fetch untuk API backend bagian Pengguna (FastAPI). */
 
 const API = (() => {
   // Jika halaman dibuka langsung dari file://, arahkan ke server lokal default.
   const BASE = window.SEKEJAP_API_BASE ?? (location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '');
+  const enc = encodeURIComponent;
 
-  async function req(path) {
+  async function req(path, opt = {}) {
     let r;
     try {
-      r = await fetch(BASE + path);
+      const headers = opt.body
+        ? { 'Content-Type': 'application/json', ...(opt.headers || {}) }
+        : (opt.headers || {});
+      r = await fetch(BASE + path, { ...opt, headers });
     } catch (e) {
-      throw new Error('Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.');
+      const err = new Error('Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.');
+      err.status = 0;
+      throw err;
     }
 
     let data = null;
@@ -17,7 +23,9 @@ const API = (() => {
 
     if (!r.ok) {
       const msg = data && typeof data.detail === 'string' ? data.detail : `Terjadi kesalahan (${r.status}).`;
-      throw new Error(msg);
+      const err = new Error(msg);
+      err.status = r.status;
+      throw err;
     }
     return data;
   }
@@ -25,5 +33,7 @@ const API = (() => {
   return {
     getVendors: () => req('/api/pengguna/vendors'),
     getFavorites: (limit = 3) => req('/api/pengguna/favorites?limit=' + limit),
+    createOrder: body => req('/api/pengguna/orders', { method: 'POST', body: JSON.stringify(body) }),
+    getOrder: token => req('/api/pengguna/orders/' + enc(token)),
   };
 })();

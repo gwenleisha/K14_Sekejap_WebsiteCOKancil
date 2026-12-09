@@ -31,12 +31,18 @@ def _path(name: str, default: Path) -> Path:
 @dataclass(frozen=True)
 class Settings:
     app_name: str = os.getenv("APP_NAME", "Sekejap - Pre-order Kantin Fasilkom UI")
+    timezone: str = os.getenv("TIMEZONE", "Asia/Jakarta")
+
     database_url: str = os.getenv(
         "DATABASE_URL", f"sqlite:///{(PROJECT_DIR / 'database' / 'sekejap.db').as_posix()}"
     )
     seed_file: Path = _path("SEED_FILE", PROJECT_DIR / "database" / "vendors.json")
     seed_on_startup: bool = _bool("SEED_ON_STARTUP", True)
     frontend_dir: Path = _path("FRONTEND_DIR", PROJECT_DIR / "frontend")
+
+    min_lead_minutes: int = int(os.getenv("MIN_LEAD_MINUTES", "5"))
+    max_qty_per_item: int = int(os.getenv("MAX_QTY_PER_ITEM", "20"))
+
     cors_origins: tuple[str, ...] = tuple(
         o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()
     )

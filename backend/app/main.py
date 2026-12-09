@@ -1,16 +1,19 @@
-"""Aplikasi FastAPI Sekejap: inisialisasi database + API katalog + frontend statis."""
+"""Aplikasi FastAPI Sekejap: API pengguna + menyajikan frontend statis."""
 from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config import settings
 from .database import SessionLocal, init_db
 from .pengguna.router import router as pengguna_router
+from .pengguna.service import OrderError
 from .seed import sync_from_file
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -30,16 +33,32 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(
     title=settings.app_name,
     version="1.0.0",
-    description="Inisialisasi FastAPI Sekejap dan endpoint katalog untuk bagian pengguna.",
+    description="API pre-order kantin Sekejap untuk bagian pengguna.",
     lifespan=lifespan,
 )
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=list(settings.cors_origins),
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["Content-Type"],
 )
+
+
+@app.exception_handler(OrderError)
+async def _order_error(_req: Request, exc: OrderError):
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_req: Request, exc: RequestValidationError):
+    first = exc.errors()[0] if exc.errors() else {}
+    msg = str(first.get("msg", "Data tidak valid")).removeprefix("Value error, ")
+    field = ".".join(str(p) for p in first.get("loc", [])[1:])
+    return JSONResponse(
+        status_code=422,
+        content={"detail": f"{msg}" + (f" ({field})" if field else "")},
+    )
 
 
 @app.get("/api/health", tags=["Sistem"])

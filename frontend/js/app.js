@@ -1,4 +1,4 @@
-/* Sekejap – logika halaman frontend terhubung ke backend katalog FastAPI. */
+/* Sekejap – logika halaman frontend terhubung ke backend bagian Pengguna (FastAPI). */
 
 /* ---------- data dari backend ---------- */
 let V = [];   // [{ id, n, d, k, m: [[nama, harga, 'Tenant '+code, imageKey, isAvailable, menuId], ...] }]
@@ -19,12 +19,13 @@ const toV = v => ({
 const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = id => document.getElementById(id);
+const errBox = () => s.err ? `<div class="note err" role="alert">${esc(s.err)}</div>` : '';
 
 /* ---------- state aplikasi ---------- */
-const mk = () => ({ step: 'home', v: null, cart: {}, carts: {}, name: '', code: '', note: '', slot: '', q: '' });
+const mk = () => ({ step: 'home', v: null, cart: {}, carts: {}, name: '', code: '', note: '', slot: '', q: '', busy: false, err: '' });
 let s = mk();
 
-const items = () => s.v ? s.v.m.map((m, i) => ({ i, name: m[0], p: m[1], q: s.cart[i] || 0 })).filter(x => x.q) : [];
+const items = () => s.v ? s.v.m.map((m, i) => ({ i, id: m[5], name: m[0], p: m[1], q: s.cart[i] || 0 })).filter(x => x.q) : [];
 const sum = () => items().reduce((a, x) => a + x.p * x.q, 0);
 const cnt = () => items().reduce((a, x) => a + x.q, 0);
 const prog = n => `<div class="steps" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
@@ -33,7 +34,7 @@ const lines = () => items().map(x => `<div class="row"><span>${x.q}× ${esc(x.na
 /* ---------- navigasi ---------- */
 function go(st, reset) {
   if (reset) s = mk();
-  else s.step = st;
+  else { s.step = st; s.err = ''; }
   render();
   scrollTo(0, 0);
 }
@@ -52,6 +53,7 @@ function pick(id) {
   if (!found) return;
   s.v = found;
   s.cart = (s.carts[id] = s.carts[id] || {});
+  s.err = '';
   s.step = 'menu';
   render();
   scrollTo(0, 0);
@@ -61,6 +63,7 @@ function chg(i, d) {
   if (d > 0 && s.v.m[i][4] === false) return;
   const y = scrollY;
   s.cart[i] = Math.max(0, (s.cart[i] || 0) + d);
+  s.err = '';
   render();
   scrollTo(0, y);
 }
@@ -89,7 +92,7 @@ function render0() {
     a.innerHTML = `<div class="w hero2"><div class="hl"><p class="kick">Pre-order Kantin Fasilkom UI</p><h1>Kantin Fasilkom,<br>tanpa antre.</h1><p class="lead">Pesan dari kelas atau lab, bayar lewat QRIS, lalu ambil bungkusanmu begitu sampai di kantin. Tidak perlu ikut antre saat jam istirahat.</p><button class="btn" onclick="jump('vendor')">Pesan sekarang</button></div>
   <div class="stage2" aria-hidden="true"><div class="tan"></div><div class="circ">${art('sate')}</div><div class="stk big">Dibungkus</div></div></div>
   <section class="sec"><div class="w"><h2>Favorit mahasiswa</h2><p>Tiga menu yang paling sering dibungkus.</p><div class="favs t3">${favHtml}</div></div></section>
-  <section class="sec" id="vendor"><div class="w"><div class="srch"><input id="vq" type="search" aria-label="Cari vendor atau menu" placeholder="Cari vendor atau menu, mis. sate, katsu, ayam geprek" value="${esc(s.q)}" oninput="s.q=this.value;drawV()"></div><h2>Mau beli di mana?</h2><p>Pilih vendor kantin. Semua pesanan dibungkus, jadi bisa langsung dibawa ke kelas atau lab.</p><div class="cats" id="vcats"></div></div></section>
+  <section class="sec" id="vendor"><div class="w"><div class="srch"><input id="vq" type="search" aria-label="Cari vendor atau menu" placeholder="Cari vendor atau menu, mis. sate, katsu, ayam geprek" value="${esc(s.q)}" oninput="s.q=this.value;drawV()"></div><h2>Mau beli di mana?</h2><p>Pilih vendor kantin. Semua pesanan dibungkus, jadi bisa langsung dibawa ke kelas atau lab.</p>${errBox()}<div class="cats" id="vcats"></div></div></section>
   <section class="sec" id="menu"><div class="w"><h2>Menu</h2><p>Satu menu pilihan dari tiap vendor. Ketik di kolom pencarian untuk melihat menu lainnya.</p><div class="favs" id="mfav"></div></div></section>
   <section class="sec" id="cara"><div class="w"><h2>Cara kerja</h2><p>Empat langkah dari layar ponsel ke bungkusan di tanganmu.</p><div class="how">
   <div><b>1</b><h3>Pilih menu</h3><p>Buka website, pilih vendor kantin dan makanan yang kamu mau.</p></div>
@@ -122,9 +125,10 @@ function render0() {
 
   if (s.step === 'name') {
     a.innerHTML = `<div class="w pg" style="max-width:560px"><div style="margin-bottom:6px">${prog(3)}</div><h1>Pembayaran diterima</h1><p style="color:var(--muted);margin:0 0 24px">Satu langkah lagi, supaya vendor tahu pesanan ini milikmu.</p>
-  <label for="nm">Nama untuk pesanan</label><input id="nm" autocomplete="given-name" placeholder="Contoh: Budi" value="${esc(s.name)}" oninput="s.name=this.value;$('ok').disabled=!this.value.trim()">
+  <label for="nm">Nama untuk pesanan</label><input id="nm" autocomplete="given-name" maxlength="40" placeholder="Contoh: Budi" value="${esc(s.name)}" oninput="s.name=this.value;$('ok').disabled=!this.value.trim()||s.busy" onkeydown="if(event.key==='Enter')done()">
   <div class="note">Saat mengambil, cukup sebut nama ini atau tunjukkan kode pesanan.</div>
-  <button class="btn full" id="ok" style="margin-top:20px" ${s.name.trim() ? '' : 'disabled'} onclick="done()">Kirim pesanan ke vendor</button></div>`;
+  ${errBox()}
+  <button class="btn full" id="ok" style="margin-top:20px" ${s.name.trim() && !s.busy ? '' : 'disabled'} onclick="done()">${s.busy ? 'Mengirim…' : 'Kirim pesanan ke vendor'}</button></div>`;
   }
 
   if (s.step === 'done') {
@@ -202,14 +206,31 @@ function drawV() {
     : `<p class="empty">Tidak ada menu yang cocok dengan "${esc(s.q)}".</p>`;
 }
 
-/* ---------- buat kode pesanan demo (backend pesanan menyusul) ---------- */
-function done() {
-  if (!s.name.trim()) return;
-  const L = 'ABCDEFGHJKMNPQRSTUVWXYZ';
-  s.code = L[Math.random() * L.length | 0] + (2 + Math.random() * 8 | 0) + L[Math.random() * L.length | 0] + (2 + Math.random() * 8 | 0);
-  s.step = 'done';
+/* ---------- kirim pesanan ke backend pengguna ---------- */
+async function done() {
+  if (!s.name.trim() || s.busy || !s.v || !cnt()) return;
+  s.busy = true;
+  s.err = '';
   render();
-  scrollTo(0, 0);
+  try {
+    const order = await API.createOrder({
+      vendor_code: s.v.id,
+      items: items().map(x => ({ menu_item_id: x.id, quantity: x.q })),
+      pickup_time: s.slot,
+      note: s.note.trim(),
+      customer_name: s.name.trim(),
+    });
+    s.code = order.pickup_code;
+    s.name = order.customer_name;
+    s.busy = false;
+    s.step = 'done';
+    render();
+    scrollTo(0, 0);
+  } catch (e) {
+    s.busy = false;
+    s.err = e.message;
+    render();
+  }
 }
 
 /* ---------- contoh QRIS statis (SVG) ---------- */

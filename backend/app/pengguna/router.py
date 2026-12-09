@@ -1,10 +1,10 @@
-"""Router API katalog untuk bagian Pengguna (pembeli)."""
-from fastapi import APIRouter, Depends, HTTPException, Query
+"""Router API untuk bagian Pengguna (pembeli)."""
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from . import service
-from .schemas import FavoriteOut, VendorOut
+from .schemas import FavoriteOut, OrderCreate, OrderOut, VendorOut
 
 router = APIRouter(prefix="/api/pengguna", tags=["Pengguna"])
 
@@ -25,3 +25,18 @@ def get_vendor(code: str, db: Session = Depends(get_db)):
 @router.get("/favorites", response_model=list[FavoriteOut], summary="Daftar menu favorit")
 def list_favorites(limit: int = Query(3, ge=1, le=12), db: Session = Depends(get_db)):
     return service.list_favorites(db, limit)
+
+
+@router.post(
+    "/orders",
+    response_model=OrderOut,
+    status_code=status.HTTP_201_CREATED,
+    summary="Buat pesanan baru",
+)
+def create_order(data: OrderCreate, db: Session = Depends(get_db)):
+    return service.create_order(db, data)
+
+
+@router.get("/orders/{token}", response_model=OrderOut, summary="Lihat detail pesanan")
+def get_order(token: str, db: Session = Depends(get_db)):
+    return service.get_order(db, token)

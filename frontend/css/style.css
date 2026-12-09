@@ -158,3 +158,4 @@ footer::before{content:"";position:absolute;left:0;right:0;top:-44px;height:45px
 .ph,.circ{position:relative;overflow:hidden}
 .ph img,.circ img,.fav .ph img,.mgrid .item .ph img{position:absolute;inset:10%;width:80%;height:80%;max-width:none;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(60,35,10,.3))}
 .circ img{inset:9%;width:82%;height:82%}
+.note.err{background:#FBE0D8;color:#8A2414}
