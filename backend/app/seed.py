@@ -38,7 +38,11 @@ def sync_from_file(db: Session, path: Path) -> tuple[int, int]:
         vendor.name = v["name"]
         vendor.description = v.get("description", "")
         vendor.image_key = v.get("image", "nasi")
-        vendor.whatsapp = str(v.get("whatsapp", "") or "")
+        # Nomor WhatsApp asli diisi lewat panel pengelola dan hanya disimpan di database.
+        # Nilai kosong di vendors.json (file ini ikut ke git) tidak menimpa nomor tersebut.
+        whatsapp = str(v.get("whatsapp", "") or "").strip()
+        if whatsapp or vendor.whatsapp is None:
+            vendor.whatsapp = whatsapp
         vendor.is_active = bool(v.get("active", True))
         vendor.sort_order = v_idx
         db.flush()
