@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Konfigurasi lokal
+backend/.env
+
+# Database SQLite (dibuat otomatis saat server berjalan)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

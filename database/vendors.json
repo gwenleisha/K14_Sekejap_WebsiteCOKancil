@@ -1,0 +1,142 @@
+{
+  "vendors": [
+    {
+      "code": "E3",
+      "name": "Sate Pacil",
+      "description": "Sate ayam & kambing",
+      "image": "sate",
+      "whatsapp": "",
+      "menu": [
+        {
+          "name": "10 sate ayam",
+          "price": 14000,
+          "image": "sate"
+        },
+        {
+          "name": "10 sate kambing",
+          "price": 16000,
+          "image": "sate"
+        },
+        {
+          "name": "8 tusuk sate ayam + nasi",
+          "price": 15000,
+          "image": "sate"
+        },
+        {
+          "name": "10 tusuk sate ayam + nasi",
+          "price": 16000,
+          "image": "sate"
+        },
+        {
+          "name": "8 tusuk sate kambing + nasi",
+          "price": 16000,
+          "image": "sate"
+        },
+        {
+          "name": "10 tusuk sate kambing + nasi",
+          "price": 18000,
+          "image": "sate"
+        },
+        {
+          "name": "5 sate ayam + 5 sate kambing + nasi",
+          "price": 17000,
+          "image": "sate"
+        },
+        {
+          "name": "1/2 sop + 1/2 sate ayam + nasi",
+          "price": 16000,
+          "image": "sate"
+        },
+        {
+          "name": "1/2 sop + 1/2 sate kambing + nasi",
+          "price": 18000,
+          "image": "sate"
+        },
+        {
+          "name": "Sop ayam + nasi",
+          "price": 15000,
+          "image": "nasi"
+        },
+        {
+          "name": "Nasi",
+          "price": 5000,
+          "image": "nasi"
+        },
+        {
+          "name": "Lontong",
+          "price": 3000,
+          "image": "nasi"
+        }
+      ]
+    },
+    {
+      "code": "F2",
+      "name": "Masakan Jepang",
+      "description": "Katsu, steak, spicy, ayam geprek",
+      "image": "katsu",
+      "whatsapp": "",
+      "menu": [
+        {
+          "name": "Chicken katsu (+ nasi)",
+          "price": 17000,
+          "image": "katsu"
+        },
+        {
+          "name": "Chicken gordon blue (+ nasi)",
+          "price": 18000,
+          "image": "katsu"
+        },
+        {
+          "name": "Beef gordon blue (+ nasi)",
+          "price": 18000,
+          "image": "katsu"
+        },
+        {
+          "name": "Beef katsu (+ nasi)",
+          "price": 17000,
+          "image": "katsu"
+        },
+        {
+          "name": "Chicken steak (+ nasi)",
+          "price": 17000,
+          "image": "katsu"
+        },
+        {
+          "name": "Chicken spicy (+ nasi)",
+          "price": 17000,
+          "image": "nasi"
+        },
+        {
+          "name": "Tuna spicy (+ nasi)",
+          "price": 17000,
+          "image": "nasi"
+        },
+        {
+          "name": "Udang spicy (+ nasi)",
+          "price": 17000,
+          "image": "cumi"
+        },
+        {
+          "name": "Cumi spicy (+ nasi)",
+          "price": 17000,
+          "image": "cumi"
+        },
+        {
+          "name": "Sosis balut ayam (+ nasi)",
+          "price": 17000,
+          "image": "nasi"
+        },
+        {
+          "name": "Fried chicken (+ nasi)",
+          "price": 16000,
+          "image": "ayambakar"
+        },
+        {
+          "name": "Ayam geprek (+ nasi)",
+          "price": 16000,
+          "image": "ayambakar"
+        }
+      ]
+    }
+  ]
+}
