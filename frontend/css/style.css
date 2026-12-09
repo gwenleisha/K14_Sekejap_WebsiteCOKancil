@@ -235,3 +235,6 @@ footer{background:#2B2623;color:#D9CDB5}
   .mlist .item .ph{width:84px;height:84px;grid-row:span 2}
   .mlist .qty{grid-column:2;justify-content:flex-start;min-width:0}
 }
+
+/* Foto menu: isi penuh kotak biar rapi & tidak ngambang */
+.mlist .item .ph img,.fav .ph img,.mgrid .item .ph img{inset:0;width:100%;height:100%;object-fit:cover;filter:none}

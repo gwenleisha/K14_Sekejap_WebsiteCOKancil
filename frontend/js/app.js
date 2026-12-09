@@ -103,7 +103,7 @@ function render0() {
 
   if (s.step === 'home') {
     const favHtml = FAV.length
-      ? FAV.map((f, r) => `<button class="fav${f.is_available ? '' : ' off'}" onclick="pick('${esc(f.vendor_code)}')"><span class="rk">${r + 1}</span><div class="ph">${art(f.image_key, f.item_name)}</div><b>${esc(f.item_name)}</b><small>${esc(f.vendor_name)} · ${rp(f.price)}</small></button>`).join('')
+      ? FAV.map((f, r) => `<button class="fav${f.is_available ? '' : ' off'}" onclick="pick('${esc(f.vendor_code)}')"><span class="rk">${r + 1}</span><div class="ph">${artItem(f.item_name, f.image_key)}</div><b>${esc(f.item_name)}</b><small>${esc(f.vendor_name)} · ${rp(f.price)}</small></button>`).join('')
       : `<p class="empty">${loading ? 'Memuat menu favorit…' : esc(loadErr || 'Belum ada menu favorit.')}</p>`;
 
     a.innerHTML = `<div class="w hero2"><div class="hl"><p class="kick">Pre-order Kantin Fasilkom UI</p><h1>Kantin Fasilkom,<br>tanpa antre.</h1><p class="lead">Pesan dari kelas atau lab, bayar lewat QRIS, lalu ambil bungkusanmu begitu sampai di kantin. Tidak perlu ikut antre saat jam istirahat.</p><button class="btn" onclick="jump('vendor')">Pesan sekarang</button></div>
@@ -124,7 +124,7 @@ function render0() {
   <div class="two"><div class="mlist">` + s.v.m.map((m, i) => {
       const q = s.cart[i] || 0;
       const ok = m[4] !== false;
-      return `<div class="item${ok ? '' : ' off'}"><div class="ph">${art(m[3], m[0])}</div><div><b>${esc(m[0])}</b><small>${esc(m[2])}</small><div class="pr">${rp(m[1])}</div></div><div class="qty">${!ok ? '<span class="hbs">Habis</span>' : q ? `<button onclick="chg(${i},-1)" aria-label="Kurangi ${esc(m[0])}">−</button><b>${q}</b><button onclick="chg(${i},1)" aria-label="Tambah ${esc(m[0])}">+</button>` : `<button class="add" onclick="chg(${i},1)">Tambah</button>`}</div></div>`;
+      return `<div class="item${ok ? '' : ' off'}"><div class="ph">${artItem(m[0], m[3])}</div><div><b>${esc(m[0])}</b><small>${esc(m[2])}</small><div class="pr">${rp(m[1])}</div></div><div class="qty">${!ok ? '<span class="hbs">Habis</span>' : q ? `<button onclick="chg(${i},-1)" aria-label="Kurangi ${esc(m[0])}">−</button><b>${q}</b><button onclick="chg(${i},1)" aria-label="Tambah ${esc(m[0])}">+</button>` : `<button class="add" onclick="chg(${i},1)">Tambah</button>`}</div></div>`;
     }).join('') + `</div>
   <aside class="side card"><h3 style="margin-bottom:14px">Pesananmu</h3>${cnt() ? lines() + `<div class="row total"><span>Total</span><span>${rp(sum())}</span></div>` + form() : `<div class="empty">${pandaFace('md')}<p>Belum ada pesanan. Pandanya nungguin nih, tambah menu di sebelah kiri ya.</p></div>`}
   ${errBox()}<button class="btn full" id="pb" style="margin-top:18px" ${cnt() && !s.busy ? '' : 'disabled'} onclick="checkout()">${btnTxt}</button></aside></div></div>`;
@@ -241,7 +241,7 @@ function drawV() {
     M = V.map(v => [v, v.m.find(m => m[3] === v.k) || v.m[0]]).filter(pair => pair[1]);
   }
   mf.innerHTML = M.length
-    ? M.map(([v, m]) => { const off = m[4] === false; return `<button class="fav${off ? ' off' : ''}" onclick="pick('${esc(v.id)}')"><div class="ph">${art(m[3], m[0])}</div><b>${esc(m[0])}</b><small>${esc(v.n)} · ${rp(m[1])}</small>${off ? '<small>Habis</small>' : ''}</button>`; }).join('')
+    ? M.map(([v, m]) => { const off = m[4] === false; return `<button class="fav${off ? ' off' : ''}" onclick="pick('${esc(v.id)}')"><div class="ph">${artItem(m[0], m[3])}</div><b>${esc(m[0])}</b><small>${esc(v.n)} · ${rp(m[1])}</small>${off ? '<small>Habis</small>' : ''}</button>`; }).join('')
     : emp(`Pandanya nggak nemu menu "${esc(s.q)}". Coba kata lain ya.`);
 }
 
@@ -464,9 +464,10 @@ async function boot() {
   loadErr = '';
   render();
   try {
-    const [vendors, favorites] = await Promise.all([API.getVendors(), API.getFavorites(3)]);
+    const [vendors, favorites] = await Promise.all([API.getVendors(), API.getFavorites(12)]);
     V = vendors.map(toV);
-    FAV = favorites;
+    // hanya menu yang punya foto asli, ambil 3 teratas
+    FAV = favorites.filter(f => hasPhoto(f.item_name, f.image_key)).slice(0, 3);
   } catch (e) {
     loadErr = e.message;
   }
