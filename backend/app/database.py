@@ -49,8 +49,20 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
     if settings.database_url.startswith("sqlite"):
         with engine.begin() as conn:
-            cols = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(menu_items)").fetchall()}
-            if cols and "order_count" not in cols:
+            menu_cols = {
+                row[1] for row in conn.exec_driver_sql("PRAGMA table_info(menu_items)").fetchall()
+            }
+            if menu_cols and "order_count" not in menu_cols:
                 conn.exec_driver_sql(
                     "ALTER TABLE menu_items ADD COLUMN order_count INTEGER NOT NULL DEFAULT 0"
                 )
+            order_cols = {
+                row[1] for row in conn.exec_driver_sql("PRAGMA table_info(orders)").fetchall()
+            }
+            if order_cols:
+                for col, col_type in {
+                    "revealed_at": "DATETIME",
+                    "reveal_expires_at": "DATETIME",
+                }.items():
+                    if col not in order_cols:
+                        conn.exec_driver_sql(f"ALTER TABLE orders ADD COLUMN {col} {col_type}")

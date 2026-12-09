@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from . import service
-from .schemas import FavoriteOut, OrderCreate, OrderOut, VendorOut
+from .schemas import FavoriteOut, OrderCompletedOut, OrderCreate, OrderOut, VendorOut
 
 router = APIRouter(prefix="/api/pengguna", tags=["Pengguna"])
 
@@ -40,3 +40,21 @@ def create_order(data: OrderCreate, db: Session = Depends(get_db)):
 @router.get("/orders/{token}", response_model=OrderOut, summary="Lihat detail pesanan")
 def get_order(token: str, db: Session = Depends(get_db)):
     return service.get_order(db, token)
+
+
+@router.post(
+    "/orders/{token}/reveal",
+    response_model=OrderOut,
+    summary="Tampilkan kode verifikasi (berlaku 30 detik)",
+)
+def reveal_order(token: str, db: Session = Depends(get_db)):
+    return service.reveal_order(db, token)
+
+
+@router.post(
+    "/orders/{token}/complete",
+    response_model=OrderCompletedOut,
+    summary="Tandai pesanan lunas dan hapus dari database",
+)
+def complete_order(token: str, db: Session = Depends(get_db)):
+    return service.complete_order(db, token)

@@ -21,34 +21,43 @@ const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 const $ = id => document.getElementById(id);
 const errBox = () => s.err ? `<div class="note err" role="alert">${esc(s.err)}</div>` : '';
 
-/* ---------- state aplikasi ---------- */
-const mk = () => ({ step: 'home', v: null, cart: {}, carts: {}, name: '', code: '', note: '', slot: '', q: '', busy: false, err: '' });
+/* ---------- state & timer ---------- */
+const mk = () => ({ step: 'home', v: null, cart: {}, carts: {}, name: '', note: '', slot: '', q: '', order: null, busy: false, err: '', modal: false, completedInfo: null });
 let s = mk();
+let cdTimer = null, cdDeadline = 0, cdTotal = 30, completing = false;
+function clearTimer() { if (cdTimer) { clearInterval(cdTimer); cdTimer = null; } }
 
 const items = () => s.v ? s.v.m.map((m, i) => ({ i, id: m[5], name: m[0], p: m[1], q: s.cart[i] || 0 })).filter(x => x.q) : [];
 const sum = () => items().reduce((a, x) => a + x.p * x.q, 0);
 const cnt = () => items().reduce((a, x) => a + x.q, 0);
 const prog = n => `<div class="steps" aria-hidden="true">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
 const lines = () => items().map(x => `<div class="row"><span>${x.q}× ${esc(x.name)}</span><span>${rp(x.p * x.q)}</span></div>`).join('');
+const oLines = o => o.items.map(x => `<div class="row"><span>${x.quantity}× ${esc(x.name)}</span><span>${rp(x.subtotal)}</span></div>`).join('');
+const oMeta = o => `<div class="row mt"><span>Jam ambil</span><span>${esc(o.pickup_time)}</span></div>${o.note ? `<div class="row mt"><span>Catatan</span><span>${esc(o.note)}</span></div>` : ''}`;
+
+/* ---------- link pesanan (#pesanan=TOKEN) agar tiket bisa dibuka lagi ---------- */
+const setHash = t => history.replaceState(null, '', '#pesanan=' + encodeURIComponent(t));
+const clearHash = () => { if (location.hash) history.replaceState(null, '', location.pathname + location.search); };
+const hashToken = () => { const m = location.hash.match(/^#pesanan=([\w-]+)$/); return m ? decodeURIComponent(m[1]) : ''; };
 
 /* ---------- navigasi ---------- */
 function go(st, reset) {
-  if (reset) s = mk();
-  else { s.step = st; s.err = ''; }
+  clearTimer();
+  if (reset) { s = mk(); clearHash(); }
+  else { s.step = st; s.err = ''; s.modal = false; }
   render();
   scrollTo(0, 0);
 }
 
 function jump(id) {
-  if (s.step !== 'home') {
-    s = mk();
-    render();
-  }
+  clearTimer();
+  if (s.step !== 'home') { s = mk(); clearHash(); render(); }
   const el = $(id);
   if (el) el.scrollIntoView();
 }
 
 function pick(id) {
+  clearTimer();
   const found = V.find(v => v.id === id);
   if (!found) return;
   s.v = found;
@@ -68,10 +77,16 @@ function chg(i, d) {
   scrollTo(0, y);
 }
 
+function rerender() { const y = scrollY; render(); scrollTo(0, y); }
+
 function render() {
+  clearTimer();
   render0();
   if (s.step === 'home') drawV();
   if (s.step === 'menu') chkT();
+  if (s.step === 'done' && s.order && s.order.status === 'revealed') {
+    startCountdown(s.order.reveal_remaining_seconds ?? 0, s.order.reveal_duration_seconds || 30);
+  }
 }
 
 /* ---------- render per halaman ---------- */
@@ -126,18 +141,34 @@ function render0() {
   if (s.step === 'name') {
     a.innerHTML = `<div class="w pg" style="max-width:560px"><div style="margin-bottom:6px">${prog(3)}</div><h1>Pembayaran diterima</h1><p style="color:var(--muted);margin:0 0 24px">Satu langkah lagi, supaya vendor tahu pesanan ini milikmu.</p>
   <label for="nm">Nama untuk pesanan</label><input id="nm" autocomplete="given-name" maxlength="40" placeholder="Contoh: Budi" value="${esc(s.name)}" oninput="s.name=this.value;$('ok').disabled=!this.value.trim()||s.busy" onkeydown="if(event.key==='Enter')done()">
-  <div class="note">Saat mengambil, cukup sebut nama ini atau tunjukkan kode pesanan.</div>
+  <div class="note">Saat mengambil, sebut nama ini lalu buka kode verifikasi di halaman berikutnya.</div>
   ${errBox()}
   <button class="btn full" id="ok" style="margin-top:20px" ${s.name.trim() && !s.busy ? '' : 'disabled'} onclick="done()">${s.busy ? 'Mengirim…' : 'Kirim pesanan ke vendor'}</button></div>`;
   }
 
   if (s.step === 'done') {
-    const list = items().map(x => `${x.q}x ${x.name}`).join(', ');
-    const msg = `Pesanan ${s.code}\nNama: ${s.name}\n${list}\nAmbil jam ${s.slot}${s.note.trim() ? '\nCatatan: ' + s.note : ''}\nDibungkus · Sudah dibayar ${rp(sum())}`;
-    a.innerHTML = `<div class="w pg">${prog(4)}<h1>Pesanan terkirim</h1><div class="two"><div class="ticket"><div class="ph">${art(s.v.k, s.v.n)}</div><p>Pesanan atas nama <b>${esc(s.name)}</b></p><div class="code">${esc(s.code)}</div><p>Ambil jam <b>${esc(s.slot)}</b> di ${esc(s.v.n)}</p></div>
-  <div><div class="card"><h3 style="margin-bottom:14px">Pesananmu</h3>${lines()}${meta()}<div class="row total"><span>Dibayar</span><span>${rp(sum())}</span></div></div>
-  <h3 style="margin:22px 0 10px">Yang diterima vendor lewat WhatsApp</h3><div class="wa"><b>Pesanan ${esc(s.code)}</b><br>Nama: ${esc(s.name)}<br>${esc(list)}<br>Ambil jam ${esc(s.slot)}${s.note.trim() ? '<br>Catatan: ' + esc(s.note) : ''}<br>Dibungkus · Sudah dibayar ${rp(sum())}</div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" style="text-decoration:none;background:#1FA855;color:#fff" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Coba kirim ke WhatsApp (demo)</a><button class="btn ghost" onclick="go('home',1)">Pesan lagi</button></div><p style="color:var(--muted);font-size:13.5px;margin:10px 0 0">Demo saja: di versi asli pesan ini terkirim otomatis ke vendor setelah QRIS terbayar.</p></div></div></div>`;
+    const o = s.order;
+    const rev = o.status === 'revealed' && o.pickup_code;
+    const dur = o.reveal_duration_seconds || 30;
+    const rem = Math.max(0, o.reveal_remaining_seconds ?? dur);
+    const pct = Math.max(0, Math.min(100, (rem / dur) * 100));
+    const vendorObj = s.v || V.find(v => v.id === o.vendor_code);
+    const vendorImg = vendorObj ? vendorObj.k : 'nasi';
+    const list = o.items.map(x => `${x.quantity}x ${x.name}`).join(', ');
+    const shownCode = rev ? o.pickup_code : '••••';
+    const msg = `Pesanan ${shownCode}\nNama: ${o.customer_name}\n${list}\nAmbil jam ${o.pickup_time}${o.note ? '\nCatatan: ' + o.note : ''}\nDibungkus · Sudah dibayar ${rp(o.total)}`;
+
+    a.innerHTML = `<div class="w pg">${prog(4)}<h1>${rev ? 'Tunjukkan kode ini ke vendor' : 'Pesanan terkirim'}</h1><div class="two"><div class="ticket"><div class="ph">${art(vendorImg, o.vendor_name)}</div><p>Pesanan atas nama <b>${esc(o.customer_name)}</b></p>${rev ? `<div class="code">${esc(o.pickup_code)}</div><p>Ambil jam <b>${esc(o.pickup_time)}</b> di ${esc(o.vendor_name)}</p><div class="cd-wrap"><div class="cd-pill">Kode hilang dalam <span id="cd-sec">${rem}</span> detik</div><div class="cd-bar"><i id="cd-fill" style="width:${pct}%"></i></div></div>` : `<div class="code masked" aria-label="Kode verifikasi tersembunyi">• • • •</div><p>Ambil jam <b>${esc(o.pickup_time)}</b> di ${esc(o.vendor_name)}</p><div class="reveal-box"><button class="btn full reveal-btn" onclick="openRevealModal()">Klik ini hanya ketika sudah mau ambil makanan</button><small style="opacity:.85">Kode verifikasi hanya muncul ${dur} detik. Setelah itu kode hilang dan pesanan otomatis lunas &amp; dihapus.</small></div>`}</div>
+  <div><div class="card"><h3 style="margin-bottom:14px">Pesananmu</h3>${oLines(o)}${oMeta(o)}<div class="row total"><span>Dibayar</span><span>${rp(o.total)}</span></div></div>
+  <h3 style="margin:22px 0 10px">Yang diterima vendor lewat WhatsApp</h3><div class="wa"><b>Pesanan ${esc(shownCode)}</b><br>Nama: ${esc(o.customer_name)}<br>${esc(list)}<br>Ambil jam ${esc(o.pickup_time)}${o.note ? '<br>Catatan: ' + esc(o.note) : ''}<br>Dibungkus · Sudah dibayar ${rp(o.total)}</div>
+  ${errBox()}
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px"><a class="btn" style="text-decoration:none;background:#1FA855;color:#fff" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Coba kirim ke WhatsApp (demo)</a><button class="btn ghost" onclick="go('home',1)">Pesan lagi</button></div><p style="color:var(--muted);font-size:13.5px;margin:10px 0 0">Demo saja: di versi asli pesan ini terkirim otomatis ke vendor setelah QRIS terbayar. Simpan tautan halaman ini sampai kamu mengambil pesanan.</p></div></div>
+  ${s.modal ? `<div class="modal-bg" role="dialog" aria-modal="true" aria-labelledby="modal-title" onclick="if(event.target===this)closeRevealModal()"><div class="modal"><h3 id="modal-title">Tampilkan kode verifikasi?</h3><p>Pastikan kamu sudah berada di depan <b>${esc(o.vendor_name)}</b>. Kode hanya tampil selama <b>${dur} detik</b>. Setelah waktu habis, kode akan hilang dan pesanan otomatis dianggap lunas serta dihapus dari database.</p>${errBox()}<div class="modal-act"><button class="btn ghost" ${s.busy ? 'disabled' : ''} onclick="closeRevealModal()">Batal</button><button class="btn reveal-btn" ${s.busy ? 'disabled' : ''} onclick="confirmReveal()">${s.busy ? 'Membuka kode…' : 'Ya, tampilkan kode'}</button></div></div></div>` : ''}</div>`;
+  }
+
+  if (s.step === 'completed') {
+    const info = s.completedInfo;
+    a.innerHTML = `<div class="w pg">${prog(4)}<h1 style="text-align:center">Pesanan selesai &amp; lunas</h1><div class="card done-card"><div class="done-ico" aria-hidden="true">✓</div><h3 style="font-size:24px;margin-bottom:10px">Waktu verifikasi habis</h3><p style="color:var(--muted);margin:0 0 24px">${info ? `Pesanan atas nama <b>${esc(info.name)}</b> di <b>${esc(info.vendor)}</b> (${rp(info.total)}) ` : 'Pesanan ini '}sudah otomatis lunas dan dihapus dari database. Kode verifikasi tidak lagi berlaku.</p><button class="btn" onclick="go('home',1)">Pesan lagi</button></div></div>`;
   }
 }
 
@@ -206,7 +237,7 @@ function drawV() {
     : `<p class="empty">Tidak ada menu yang cocok dengan "${esc(s.q)}".</p>`;
 }
 
-/* ---------- kirim pesanan ke backend pengguna ---------- */
+/* ---------- kirim pesanan & reveal kode 30 detik ---------- */
 async function done() {
   if (!s.name.trim() || s.busy || !s.v || !cnt()) return;
   s.busy = true;
@@ -220,9 +251,10 @@ async function done() {
       note: s.note.trim(),
       customer_name: s.name.trim(),
     });
-    s.code = order.pickup_code;
+    s.order = order;
     s.name = order.customer_name;
     s.busy = false;
+    setHash(order.token);
     s.step = 'done';
     render();
     scrollTo(0, 0);
@@ -231,6 +263,101 @@ async function done() {
     s.err = e.message;
     render();
   }
+}
+
+function openRevealModal() { if (s.busy) return; s.modal = true; s.err = ''; rerender(); }
+function closeRevealModal() { if (s.busy) return; s.modal = false; s.err = ''; rerender(); }
+
+async function confirmReveal() {
+  if (s.busy || !s.order) return;
+  s.busy = true;
+  s.err = '';
+  rerender();
+  try {
+    s.order = await API.revealOrder(s.order.token);
+    s.busy = false;
+    s.modal = false;
+    render();
+    scrollTo(0, 0);
+  } catch (e) {
+    s.busy = false;
+    if (e.status === 410 || e.status === 404) {
+      s.modal = false;
+      s.completedInfo = { name: s.order.customer_name, vendor: s.order.vendor_name, total: s.order.total };
+      s.order = null;
+      clearHash();
+      s.step = 'completed';
+      render();
+      scrollTo(0, 0);
+      return;
+    }
+    s.err = e.message;
+    rerender();
+  }
+}
+
+function startCountdown(remainingSeconds, totalSeconds) {
+  clearTimer();
+  cdTotal = Math.max(1, totalSeconds || 30);
+  cdDeadline = Date.now() + Math.max(0, remainingSeconds) * 1000;
+  const tick = () => {
+    const leftMs = cdDeadline - Date.now();
+    if (leftMs <= 0) {
+      finishOrder();
+      return;
+    }
+    const secEl = $('cd-sec'), fillEl = $('cd-fill');
+    if (secEl) secEl.textContent = String(Math.ceil(leftMs / 1000));
+    if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, (leftMs / (cdTotal * 1000)) * 100))}%`;
+  };
+  tick();
+  cdTimer = setInterval(tick, 250);
+}
+
+async function finishOrder() {
+  if (completing) return;
+  completing = true;
+  clearTimer();
+  const o = s.order;
+  if (o) {
+    s.completedInfo = { name: o.customer_name, vendor: o.vendor_name, total: o.total };
+    try { await API.completeOrder(o.token); } catch (e) { /* sudah otomatis terhapus oleh server */ }
+  }
+  s.order = null;
+  s.modal = false;
+  clearHash();
+  s.step = 'completed';
+  completing = false;
+  render();
+  scrollTo(0, 0);
+}
+
+/* ---------- buka kembali pesanan dari #pesanan=TOKEN ---------- */
+async function restore(token) {
+  try {
+    const o = await API.getOrder(token);
+    s.v = V.find(v => v.id === o.vendor_code) || null;
+    if (s.v) {
+      s.cart = s.carts[s.v.id] = {};
+      o.items.forEach(it => {
+        const i = s.v.m.findIndex(m => m[5] === it.menu_item_id);
+        if (i > -1) s.cart[i] = it.quantity;
+      });
+    }
+    s.slot = o.pickup_time;
+    s.note = o.note || '';
+    s.name = o.customer_name || '';
+    s.order = o;
+    s.step = 'done';
+  } catch (e) {
+    clearHash();
+    if (e.status === 410) {
+      s.completedInfo = null;
+      s.step = 'completed';
+    }
+  }
+  render();
+  scrollTo(0, 0);
 }
 
 /* ---------- contoh QRIS statis (SVG) ---------- */
@@ -254,8 +381,13 @@ function qr() {
   return o;
 }
 
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && s.modal) closeRevealModal();
+});
+
 /* ---------- muat katalog saat halaman dibuka ---------- */
 async function boot() {
+  clearTimer();
   loading = true;
   loadErr = '';
   render();
@@ -267,7 +399,9 @@ async function boot() {
     loadErr = e.message;
   }
   loading = false;
-  render();
+  const t = hashToken();
+  if (t && V.length) await restore(t);
+  else render();
 }
 
 boot();

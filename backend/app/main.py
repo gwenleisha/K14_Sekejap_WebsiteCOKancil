@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from .config import settings
 from .database import SessionLocal, init_db
 from .pengguna.router import router as pengguna_router
-from .pengguna.service import OrderError
+from .pengguna.service import OrderError, cleanup_expired_reveals
 from .seed import sync_from_file
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -23,9 +23,10 @@ log = logging.getLogger("sekejap")
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
-    if settings.seed_on_startup and settings.seed_file.exists():
-        with SessionLocal() as db:
+    with SessionLocal() as db:
+        if settings.seed_on_startup and settings.seed_file.exists():
             sync_from_file(db, settings.seed_file)
+        cleanup_expired_reveals(db)
     log.info("Backend Sekejap siap")
     yield
 

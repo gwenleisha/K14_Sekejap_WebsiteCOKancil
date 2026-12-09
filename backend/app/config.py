@@ -41,6 +41,7 @@ class Settings:
     frontend_dir: Path = _path("FRONTEND_DIR", PROJECT_DIR / "frontend")
 
     min_lead_minutes: int = int(os.getenv("MIN_LEAD_MINUTES", "5"))
+    reveal_duration_seconds: int = int(os.getenv("REVEAL_DURATION_SECONDS", "30"))
     max_qty_per_item: int = int(os.getenv("MAX_QTY_PER_ITEM", "20"))
 
     cors_origins: tuple[str, ...] = tuple(

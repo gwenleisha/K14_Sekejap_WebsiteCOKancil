@@ -35,5 +35,7 @@ const API = (() => {
     getFavorites: (limit = 3) => req('/api/pengguna/favorites?limit=' + limit),
     createOrder: body => req('/api/pengguna/orders', { method: 'POST', body: JSON.stringify(body) }),
     getOrder: token => req('/api/pengguna/orders/' + enc(token)),
+    revealOrder: token => req(`/api/pengguna/orders/${enc(token)}/reveal`, { method: 'POST' }),
+    completeOrder: token => req(`/api/pengguna/orders/${enc(token)}/complete`, { method: 'POST' }),
   };
 })();

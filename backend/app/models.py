@@ -11,6 +11,7 @@ from .database import Base
 
 class OrderStatus:
     CREATED = "created"
+    REVEALED = "revealed"
 
 
 class Vendor(Base):
@@ -60,6 +61,8 @@ class Order(Base):
     total: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default=OrderStatus.CREATED, index=True)
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    revealed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    reveal_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     vendor: Mapped[Vendor] = relationship()
     items: Mapped[list[OrderItem]] = relationship(

@@ -1,16 +1,30 @@
-"""Logika layanan bagian Pengguna: katalog vendor, favorit, buat & lihat pesanan."""
+"""Logika layanan bagian Pengguna: katalog vendor, favorit, buat/lihat pesanan, dan reveal kode."""
 from __future__ import annotations
 
+import logging
+import math
 import secrets
-from datetime import datetime
+import threading
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
 from ..config import settings
+from ..database import SessionLocal
 from ..models import MenuItem, Order, OrderItem, OrderStatus, Vendor
-from .schemas import FavoriteOut, MenuItemOut, OrderCreate, OrderItemOut, OrderOut, VendorOut
+from .schemas import (
+    FavoriteOut,
+    MenuItemOut,
+    OrderCompletedOut,
+    OrderCreate,
+    OrderItemOut,
+    OrderOut,
+    VendorOut,
+)
+
+log = logging.getLogger("sekejap.pengguna")
 
 DEFAULT_FAVORITES = [
     ("E3", "10 sate ayam"),
@@ -36,6 +50,71 @@ def now_local() -> datetime:
     return datetime.now(ZoneInfo(settings.timezone)).replace(tzinfo=None)
 
 
+def _load_order(db: Session, token: str) -> Order:
+    order = db.scalar(
+        select(Order)
+        .where(Order.token == token)
+        .options(selectinload(Order.items), selectinload(Order.vendor))
+    )
+    if order is None:
+        raise OrderError(404, "Pesanan tidak ditemukan")
+    return order
+
+
+def _expire_reveal_if_needed(db: Session, order: Order) -> None:
+    if (
+        order.status == OrderStatus.REVEALED
+        and order.reveal_expires_at is not None
+        and now_local() >= order.reveal_expires_at
+    ):
+        db.delete(order)
+        db.commit()
+        raise OrderError(
+            410,
+            "Kode verifikasi sudah kedaluwarsa. Pesanan otomatis lunas dan dihapus dari database.",
+        )
+
+
+def cleanup_expired_reveals(db: Session) -> int:
+    """Hapus semua pesanan yang kode verifikasinya sudah melewati batas 30 detik."""
+    now = now_local()
+    expired = db.scalars(
+        select(Order).where(
+            Order.status == OrderStatus.REVEALED,
+            Order.reveal_expires_at.is_not(None),
+            Order.reveal_expires_at <= now,
+        )
+    ).all()
+    if not expired:
+        return 0
+    for order in expired:
+        db.delete(order)
+    db.commit()
+    return len(expired)
+
+
+def _delete_if_expired(token: str) -> None:
+    try:
+        with SessionLocal() as db:
+            order = db.scalar(select(Order).where(Order.token == token))
+            if (
+                order is not None
+                and order.status == OrderStatus.REVEALED
+                and order.reveal_expires_at is not None
+                and now_local() >= order.reveal_expires_at
+            ):
+                db.delete(order)
+                db.commit()
+    except Exception as exc:  # pragma: no cover - pengaman thread background
+        log.warning("Gagal menghapus pesanan kedaluwarsa %s: %s", token, exc)
+
+
+def _schedule_auto_delete(token: str, delay_seconds: float) -> None:
+    timer = threading.Timer(max(0.1, delay_seconds), _delete_if_expired, args=(token,))
+    timer.daemon = True
+    timer.start()
+
+
 def _menu_out(m: MenuItem) -> MenuItemOut:
     return MenuItemOut(
         id=m.id,
@@ -58,9 +137,10 @@ def _vendor_out(v: Vendor) -> VendorOut:
 
 
 def _order_out(o: Order) -> OrderOut:
-    return OrderOut(
+    is_revealed = o.status == OrderStatus.REVEALED
+    out = OrderOut(
         token=o.token,
-        pickup_code=o.pickup_code,
+        pickup_code=o.pickup_code if is_revealed else None,
         vendor_code=o.vendor.code,
         vendor_name=o.vendor.name,
         customer_name=o.customer_name,
@@ -68,7 +148,8 @@ def _order_out(o: Order) -> OrderOut:
         note=o.note,
         total=o.total,
         status=o.status,
-        created_at=o.created_at.isoformat(),
+        reveal_duration_seconds=settings.reveal_duration_seconds,
+        created_at=o.created_at.isoformat(timespec="seconds"),
         items=[
             OrderItemOut(
                 menu_item_id=it.menu_item_id,
@@ -80,6 +161,11 @@ def _order_out(o: Order) -> OrderOut:
             for it in o.items
         ],
     )
+    if is_revealed and o.reveal_expires_at is not None:
+        rem = max(0, math.ceil((o.reveal_expires_at - now_local()).total_seconds()))
+        out.reveal_expires_at = o.reveal_expires_at.isoformat(timespec="seconds")
+        out.reveal_remaining_seconds = rem
+    return out
 
 
 def list_vendors(db: Session) -> list[VendorOut]:
@@ -239,20 +325,38 @@ def create_order(db: Session, data: OrderCreate) -> OrderOut:
     )
     db.add(order)
     db.commit()
-    loaded = db.scalar(
-        select(Order)
-        .where(Order.id == order.id)
-        .options(selectinload(Order.items), selectinload(Order.vendor))
-    )
-    return _order_out(loaded)
+    return _order_out(_load_order(db, order.token))
 
 
 def get_order(db: Session, token: str) -> OrderOut:
-    order = db.scalar(
-        select(Order)
-        .where(Order.token == token)
-        .options(selectinload(Order.items), selectinload(Order.vendor))
-    )
-    if order is None:
-        raise OrderError(404, "Pesanan tidak ditemukan")
+    order = _load_order(db, token)
+    _expire_reveal_if_needed(db, order)
     return _order_out(order)
+
+
+def reveal_order(db: Session, token: str) -> OrderOut:
+    """Buka kode verifikasi selama 30 detik sebelum pesanan otomatis lunas & dihapus."""
+    order = _load_order(db, token)
+    _expire_reveal_if_needed(db, order)
+    if order.status == OrderStatus.CREATED:
+        now = now_local()
+        order.status = OrderStatus.REVEALED
+        order.revealed_at = now
+        order.reveal_expires_at = now + timedelta(seconds=settings.reveal_duration_seconds)
+        db.commit()
+        _schedule_auto_delete(order.token, settings.reveal_duration_seconds + 0.5)
+    return _order_out(order)
+
+
+def complete_order(db: Session, token: str) -> OrderCompletedOut:
+    """Tandai pesanan lunas setelah waktu tampil habis dan hapus dari database."""
+    order = db.scalar(select(Order).where(Order.token == token))
+    if order is None:
+        return OrderCompletedOut(detail="Pesanan telah otomatis lunas dan dihapus dari database.")
+    if order.status != OrderStatus.REVEALED:
+        raise OrderError(409, "Kode verifikasi belum ditampilkan.")
+    if order.reveal_expires_at and now_local() + timedelta(seconds=1) < order.reveal_expires_at:
+        raise OrderError(409, "Waktu tampil kode verifikasi belum habis.")
+    db.delete(order)
+    db.commit()
+    return OrderCompletedOut(detail="Pesanan telah otomatis lunas dan dihapus dari database.")

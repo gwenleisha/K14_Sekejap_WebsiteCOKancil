@@ -80,7 +80,7 @@ class OrderItemOut(BaseModel):
 
 class OrderOut(BaseModel):
     token: str
-    pickup_code: str
+    pickup_code: str | None = None
     vendor_code: str
     vendor_name: str
     customer_name: str
@@ -88,5 +88,14 @@ class OrderOut(BaseModel):
     note: str
     total: int
     status: str
+    reveal_expires_at: str | None = None
+    reveal_remaining_seconds: int | None = None
+    reveal_duration_seconds: int = 30
     created_at: str
     items: list[OrderItemOut]
+
+
+class OrderCompletedOut(BaseModel):
+    status: str = "completed"
+    deleted: bool = True
+    detail: str
