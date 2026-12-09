@@ -48,6 +48,7 @@ def init_db() -> None:
 
     Base.metadata.create_all(bind=engine)
     if settings.database_url.startswith("sqlite"):
+        recreate_orders = False
         with engine.begin() as conn:
             menu_cols = {
                 row[1] for row in conn.exec_driver_sql("PRAGMA table_info(menu_items)").fetchall()
@@ -56,13 +57,34 @@ def init_db() -> None:
                 conn.exec_driver_sql(
                     "ALTER TABLE menu_items ADD COLUMN order_count INTEGER NOT NULL DEFAULT 0"
                 )
-            order_cols = {
-                row[1] for row in conn.exec_driver_sql("PRAGMA table_info(orders)").fetchall()
-            }
-            if order_cols:
-                for col, col_type in {
-                    "revealed_at": "DATETIME",
-                    "reveal_expires_at": "DATETIME",
-                }.items():
-                    if col not in order_cols:
-                        conn.exec_driver_sql(f"ALTER TABLE orders ADD COLUMN {col} {col_type}")
+
+            order_rows = conn.exec_driver_sql("PRAGMA table_info(orders)").fetchall()
+            if order_rows:
+                has_legacy_not_null = any(
+                    row[1] in {"customer_name", "pickup_code"} and row[3] == 1
+                    for row in order_rows
+                )
+                if has_legacy_not_null:
+                    conn.exec_driver_sql("DROP TABLE IF EXISTS order_items")
+                    conn.exec_driver_sql("DROP TABLE IF EXISTS orders")
+                    recreate_orders = True
+                else:
+                    order_cols = {row[1] for row in order_rows}
+                    required_cols = {
+                        "expires_at": "DATETIME",
+                        "paid_at": "DATETIME",
+                        "submitted_at": "DATETIME",
+                        "revealed_at": "DATETIME",
+                        "reveal_expires_at": "DATETIME",
+                        "receipt_path": "VARCHAR(255)",
+                        "receipt_hash": "VARCHAR(64)",
+                        "receipt_tx_ref": "VARCHAR(80)",
+                        "receipt_amount": "INTEGER",
+                        "receipt_date": "VARCHAR(20)",
+                    }
+                    for col, col_type in required_cols.items():
+                        if col not in order_cols:
+                            conn.exec_driver_sql(f"ALTER TABLE orders ADD COLUMN {col} {col_type}")
+
+        if recreate_orders:
+            Base.metadata.create_all(bind=engine)

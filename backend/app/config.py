@@ -41,8 +41,17 @@ class Settings:
     frontend_dir: Path = _path("FRONTEND_DIR", PROJECT_DIR / "frontend")
 
     min_lead_minutes: int = int(os.getenv("MIN_LEAD_MINUTES", "5"))
+    payment_expiry_minutes: int = int(os.getenv("PAYMENT_EXPIRY_MINUTES", "15"))
     reveal_duration_seconds: int = int(os.getenv("REVEAL_DURATION_SECONDS", "30"))
     max_qty_per_item: int = int(os.getenv("MAX_QTY_PER_ITEM", "20"))
+
+    receipt_dir: Path = _path("RECEIPT_DIR", PROJECT_DIR / "database" / "receipts")
+    receipt_max_mb: int = int(os.getenv("RECEIPT_MAX_MB", "5"))
+    receipt_check_date: bool = _bool("RECEIPT_CHECK_DATE", True)
+    receipt_block_duplicate: bool = _bool("RECEIPT_BLOCK_DUPLICATE", True)
+    receipt_merchant_keywords: tuple[str, ...] = tuple(
+        k.strip().lower() for k in os.getenv("RECEIPT_MERCHANT_KEYWORDS", "").split(",") if k.strip()
+    )
 
     cors_origins: tuple[str, ...] = tuple(
         o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()

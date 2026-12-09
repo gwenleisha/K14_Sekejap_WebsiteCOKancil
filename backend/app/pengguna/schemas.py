@@ -46,7 +46,6 @@ class OrderCreate(BaseModel):
     items: list[OrderItemIn] = Field(min_length=1, max_length=50)
     pickup_time: str = Field(description="Jam ambil hari ini, format HH:MM")
     note: str = Field(default="", max_length=80)
-    customer_name: str = Field(min_length=1, max_length=40)
 
     @field_validator("pickup_time")
     @classmethod
@@ -61,13 +60,25 @@ class OrderCreate(BaseModel):
     def _clean_note(cls, v: str) -> str:
         return " ".join(v.split())
 
-    @field_validator("customer_name")
+
+class CustomerIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+    @field_validator("name")
     @classmethod
     def _validate_name(cls, v: str) -> str:
         v = " ".join(v.split())
         if not v:
             raise ValueError("Nama pembeli tidak boleh kosong")
         return v
+
+
+class ReceiptOut(BaseModel):
+    verified: bool = True
+    amount: int | None = None
+    date: str | None = None
+    tx_ref: str | None = None
+    image_url: str | None = None
 
 
 class OrderItemOut(BaseModel):
@@ -83,16 +94,19 @@ class OrderOut(BaseModel):
     pickup_code: str | None = None
     vendor_code: str
     vendor_name: str
-    customer_name: str
+    customer_name: str | None = None
     pickup_time: str
     note: str
     total: int
     status: str
+    expires_at: str | None = None
+    expires_at_label: str | None = None
     reveal_expires_at: str | None = None
     reveal_remaining_seconds: int | None = None
     reveal_duration_seconds: int = 30
     created_at: str
     items: list[OrderItemOut]
+    receipt: ReceiptOut | None = None
 
 
 class OrderCompletedOut(BaseModel):

@@ -22,10 +22,11 @@ const $ = id => document.getElementById(id);
 const errBox = () => s.err ? `<div class="note err" role="alert">${esc(s.err)}</div>` : '';
 
 /* ---------- state & timer ---------- */
-const mk = () => ({ step: 'home', v: null, cart: {}, carts: {}, name: '', note: '', slot: '', q: '', order: null, busy: false, err: '', modal: false, completedInfo: null });
+const mk = () => ({ step: 'home', v: null, cart: {}, carts: {}, name: '', note: '', slot: '', q: '', order: null, busy: false, err: '', modal: false, completedInfo: null, receiptFile: null, receiptPreview: '' });
 let s = mk();
 let cdTimer = null, cdDeadline = 0, cdTotal = 30, completing = false;
 function clearTimer() { if (cdTimer) { clearInterval(cdTimer); cdTimer = null; } }
+function clearReceipt() { if (s.receiptPreview) { URL.revokeObjectURL(s.receiptPreview); } s.receiptFile = null; s.receiptPreview = ''; }
 
 const items = () => s.v ? s.v.m.map((m, i) => ({ i, id: m[5], name: m[0], p: m[1], q: s.cart[i] || 0 })).filter(x => x.q) : [];
 const sum = () => items().reduce((a, x) => a + x.p * x.q, 0);
@@ -43,7 +44,7 @@ const hashToken = () => { const m = location.hash.match(/^#pesanan=([\w-]+)$/); 
 /* ---------- navigasi ---------- */
 function go(st, reset) {
   clearTimer();
-  if (reset) { s = mk(); clearHash(); }
+  if (reset) { clearReceipt(); s = mk(); clearHash(); }
   else { s.step = st; s.err = ''; s.modal = false; }
   render();
   scrollTo(0, 0);
@@ -51,7 +52,7 @@ function go(st, reset) {
 
 function jump(id) {
   clearTimer();
-  if (s.step !== 'home') { s = mk(); clearHash(); render(); }
+  if (s.step !== 'home') { clearReceipt(); s = mk(); clearHash(); render(); }
   const el = $(id);
   if (el) el.scrollIntoView();
 }
@@ -111,13 +112,14 @@ function render0() {
   <section class="sec" id="menu"><div class="w"><h2>Menu</h2><p>Satu menu pilihan dari tiap vendor. Ketik di kolom pencarian untuk melihat menu lainnya.</p><div class="favs" id="mfav"></div></div></section>
   <section class="sec" id="cara"><div class="w"><h2>Cara kerja</h2><p>Empat langkah dari layar ponsel ke bungkusan di tanganmu.</p><div class="how">
   <div><b>1</b><h3>Pilih menu</h3><p>Buka website, pilih vendor kantin dan makanan yang kamu mau.</p></div>
-  <div><b>2</b><h3>Bayar QRIS</h3><p>Scan QRIS, pembayaran terkonfirmasi otomatis.</p></div>
+  <div><b>2</b><h3>Bayar QRIS &amp; unggah bukti</h3><p>Scan QRIS, lalu unggah screenshot bukti bayar untuk verifikasi otomatis.</p></div>
   <div><b>3</b><h3>Isi nama</h3><p>Masukkan namamu, lalu kamu mendapat kode pesanan.</p></div>
   <div><b>4</b><h3>Ambil</h3><p>Datang ke kantin Fasilkom, sebut nama atau tunjukkan kode ke vendor.</p></div></div></div></section>
   <section class="sec" id="untuk-vendor"><div class="w"><div class="band"><div><h2>Vendor cukup pakai WhatsApp</h2><p>Tidak perlu aplikasi tambahan. Setiap pesanan yang sudah dibayar langsung masuk ke WA vendor, lengkap dengan nama pembeli, jam ambil, dan catatan.</p><button class="btn" style="margin-top:18px;background:var(--org)" onclick="go('panel')">Coba panel ketersediaan</button></div><div class="wa"><b>Pesanan K7R3</b><br>Nama: Budi<br>2x 10 sate ayam, 1x Lontong<br>Ambil jam 12:15<br>Catatan: tanpa pedas<br>Dibungkus · Sudah dibayar Rp31.000</div></div></div></section>`;
   }
 
   if (s.step === 'menu') {
+    const btnTxt = s.busy ? 'Membuat pesanan…' : 'Lanjut bayar';
     a.innerHTML = `<div class="w pg"><button class="back" onclick="go('home')">‹ Semua vendor</button>${prog(1)}<h1>${esc(s.v.n)}</h1><p style="color:var(--muted);margin:0">${esc(s.v.d)}. Semua pesanan dibungkus.</p>
   <div class="two"><div class="mgrid">` + s.v.m.map((m, i) => {
       const q = s.cart[i] || 0;
@@ -125,21 +127,27 @@ function render0() {
       return `<div class="item${ok ? '' : ' off'}"><div class="ph">${art(m[3], m[0])}</div><div><b>${esc(m[0])}</b><small>${esc(m[2])}</small><div class="pr">${rp(m[1])}</div></div><div class="qty">${!ok ? '<span class="hbs">Habis</span>' : q ? `<button onclick="chg(${i},-1)" aria-label="Kurangi ${esc(m[0])}">−</button><b>${q}</b><button onclick="chg(${i},1)" aria-label="Tambah ${esc(m[0])}">+</button>` : `<button class="add" onclick="chg(${i},1)">Tambah</button>`}</div></div>`;
     }).join('') + `</div>
   <aside class="side card"><h3 style="margin-bottom:14px">Pesananmu</h3>${cnt() ? lines() + `<div class="row total"><span>Total</span><span>${rp(sum())}</span></div>` + form() : `<p style="color:var(--muted);margin:0">Belum ada pesanan. Tambah menu di sebelah kiri.</p>`}
-  <button class="btn full" id="pb" style="margin-top:18px" ${cnt() ? '' : 'disabled'} onclick="go('pay')">Lanjut bayar</button></aside></div></div>`;
+  ${errBox()}<button class="btn full" id="pb" style="margin-top:18px" ${cnt() && !s.busy ? '' : 'disabled'} onclick="checkout()">${btnTxt}</button></aside></div></div>`;
     if (cnt()) {
       mb.className = 'mbar on';
-      mb.innerHTML = `<button class="btn full" onclick="go('pay')">${cnt()} item · Bayar ${rp(sum())}</button>`;
+      mb.innerHTML = `<button class="btn full" ${s.busy ? 'disabled' : ''} onclick="checkout()">${s.busy ? btnTxt : `${cnt()} item · Bayar ${rp(sum())}`}</button>`;
     }
   }
 
   if (s.step === 'pay') {
-    a.innerHTML = `<div class="w pg"><button class="back" onclick="go('menu')">‹ Ubah pesanan</button>${prog(2)}<h1>Bayar dengan QRIS</h1>
-  <div class="two"><div class="card"><h3 style="margin-bottom:14px">Ringkasan</h3>${lines()}${meta()}<div class="row total"><span>Total</span><span>${rp(sum())}</span></div></div>
-  <div class="card center"><svg class="qr" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="Contoh kode QRIS">${qr()}</svg><small style="color:var(--muted)">Contoh tampilan. QRIS asli muncul di sini.</small><button class="btn full" onclick="go('name')">Saya sudah bayar</button></div></div></div>`;
+    const o = s.order;
+    const upInner = s.receiptPreview
+      ? `<img class="up-prev" src="${s.receiptPreview}" alt="Pratinjau bukti pembayaran"><span class="up-meta"><b>${esc(s.receiptFile.name)}</b><small>Klik untuk ganti screenshot</small></span>`
+      : `<span class="up-meta"><b>Unggah screenshot bukti bayar</b><small>Pilih gambar JPG, PNG, atau WEBP yang menampilkan status berhasil &amp; nominal ${rp(o.total)}.</small></span>`;
+    a.innerHTML = `<div class="w pg"><button class="back" onclick="editOrder()">‹ Ubah pesanan</button>${prog(2)}<h1>Bayar dengan QRIS</h1>
+  <div class="two"><div class="card"><h3 style="margin-bottom:14px">Ringkasan</h3><p class="mt" style="margin:0 0 10px">${esc(o.vendor_name)}</p>${oLines(o)}${oMeta(o)}<div class="row total"><span>Total</span><span>${rp(o.total)}</span></div></div>
+  <div class="card center"><svg class="qr" viewBox="0 0 21 21" shape-rendering="crispEdges" role="img" aria-label="Contoh kode QRIS">${qr()}</svg><b class="amt">${rp(o.total)}</b><small style="color:var(--muted)">Contoh tampilan QRIS. Scan lalu unggah screenshot bukti bayar.${o.expires_at_label ? `<br>Berlaku sampai pukul ${esc(o.expires_at_label)}` : ''}</small><label class="upbox${s.receiptPreview ? ' has' : ''}" for="rcpt">${upInner}</label><input id="rcpt" class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" onchange="pickReceipt(this.files[0])"><button class="btn full" ${s.receiptFile && !s.busy ? '' : 'disabled'} onclick="submitReceipt()">${s.busy ? 'Memverifikasi bukti…' : 'Verifikasi bukti & lanjut'}</button>${errBox()}</div></div></div>`;
   }
 
   if (s.step === 'name') {
-    a.innerHTML = `<div class="w pg" style="max-width:560px"><div style="margin-bottom:6px">${prog(3)}</div><h1>Pembayaran diterima</h1><p style="color:var(--muted);margin:0 0 24px">Satu langkah lagi, supaya vendor tahu pesanan ini milikmu.</p>
+    const rcpt = s.order && s.order.receipt;
+    a.innerHTML = `<div class="w pg" style="max-width:560px"><div style="margin-bottom:6px">${prog(3)}</div><h1>Pembayaran diterima</h1><p style="color:var(--muted);margin:0 0 16px">Satu langkah lagi, supaya vendor tahu pesanan ini milikmu.</p>
+  ${rcpt ? `<div class="rcpt-ok">✓ Bukti pembayaran terverifikasi (${rp(rcpt.amount ?? s.order.total)}${rcpt.date ? ` · ${esc(rcpt.date)}` : ''})</div>` : ''}
   <label for="nm">Nama untuk pesanan</label><input id="nm" autocomplete="given-name" maxlength="40" placeholder="Contoh: Budi" value="${esc(s.name)}" oninput="s.name=this.value;$('ok').disabled=!this.value.trim()||s.busy" onkeydown="if(event.key==='Enter')done()">
   <div class="note">Saat mengambil, sebut nama ini lalu buka kode verifikasi di halaman berikutnya.</div>
   ${errBox()}
@@ -189,7 +197,7 @@ function chkT() {
   const b = $('pb'), h = $('th');
   if (!b) return;
   const ok = tOk();
-  b.disabled = !cnt() || !ok;
+  b.disabled = !cnt() || !ok || s.busy;
   if (h) h.textContent = ok ? '' : 'Pilih jam minimal 5 menit dari sekarang.';
 }
 
@@ -237,32 +245,89 @@ function drawV() {
     : `<p class="empty">Tidak ada menu yang cocok dengan "${esc(s.q)}".</p>`;
 }
 
-/* ---------- kirim pesanan & reveal kode 30 detik ---------- */
-async function done() {
-  if (!s.name.trim() || s.busy || !s.v || !cnt()) return;
+/* ---------- alur pesanan: checkout -> upload bukti OCR -> isi nama -> reveal ---------- */
+async function checkout() {
+  if (s.busy || !cnt()) return;
+  if (!tOk()) { s.err = 'Pilih jam ambil minimal 5 menit dari sekarang.'; rerender(); return; }
   s.busy = true;
   s.err = '';
-  render();
+  rerender();
   try {
-    const order = await API.createOrder({
+    const o = await API.createOrder({
       vendor_code: s.v.id,
       items: items().map(x => ({ menu_item_id: x.id, quantity: x.q })),
       pickup_time: s.slot,
       note: s.note.trim(),
-      customer_name: s.name.trim(),
     });
-    s.order = order;
-    s.name = order.customer_name;
+    s.order = o;
     s.busy = false;
-    setHash(order.token);
-    s.step = 'done';
-    render();
-    scrollTo(0, 0);
+    setHash(o.token);
+    go('pay');
   } catch (e) {
     s.busy = false;
     s.err = e.message;
-    render();
+    rerender();
   }
+}
+
+function pickReceipt(file) {
+  if (!file || s.busy) return;
+  clearReceipt();
+  s.receiptFile = file;
+  s.receiptPreview = URL.createObjectURL(file);
+  s.err = '';
+  rerender();
+}
+
+async function submitReceipt() {
+  if (s.busy || !s.receiptFile || !s.order) return;
+  s.busy = true;
+  s.err = '';
+  rerender();
+  try {
+    const o = await API.uploadReceipt(s.order.token, s.receiptFile);
+    clearReceipt();
+    s.order = o;
+    s.busy = false;
+    go('name');
+  } catch (e) {
+    s.busy = false;
+    if (e.status === 410) {
+      clearReceipt();
+      s.order = null;
+      clearHash();
+      s.err = e.message;
+      go(s.v ? 'menu' : 'home');
+      return;
+    }
+    s.err = e.message;
+    rerender();
+  }
+}
+
+async function done() {
+  if (!s.name.trim() || s.busy || !s.order) return;
+  s.busy = true;
+  s.err = '';
+  rerender();
+  try {
+    s.order = await API.submitCustomer(s.order.token, s.name.trim());
+    s.name = s.order.customer_name;
+    s.busy = false;
+    go('done');
+  } catch (e) {
+    s.busy = false;
+    s.err = e.message;
+    rerender();
+  }
+}
+
+function editOrder() {
+  clearTimer();
+  clearReceipt();
+  s.order = null;
+  clearHash();
+  go(s.v ? 'menu' : 'home');
 }
 
 function openRevealModal() { if (s.busy) return; s.modal = true; s.err = ''; rerender(); }
@@ -348,7 +413,14 @@ async function restore(token) {
     s.note = o.note || '';
     s.name = o.customer_name || '';
     s.order = o;
-    s.step = 'done';
+    s.step = { pending_payment: 'pay', paid: 'name', submitted: 'done', revealed: 'done' }[o.status];
+    if (!s.step) {
+      s.order = null;
+      clearHash();
+      s.step = s.v ? 'menu' : 'home';
+      s.slot = '';
+      s.err = 'Waktu pembayaran pesanan sebelumnya sudah habis. Silakan pesan ulang.';
+    }
   } catch (e) {
     clearHash();
     if (e.status === 410) {

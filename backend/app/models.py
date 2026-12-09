@@ -10,8 +10,11 @@ from .database import Base
 
 
 class OrderStatus:
-    CREATED = "created"
-    REVEALED = "revealed"
+    PENDING_PAYMENT = "pending_payment"  # menunggu unggah & verifikasi bukti bayar QRIS
+    PAID = "paid"                        # bukti bayar terverifikasi, menunggu nama pembeli
+    SUBMITTED = "submitted"              # nama + kode sudah dibuat, kode disembunyikan
+    REVEALED = "revealed"                # kode verifikasi sedang ditampilkan (30 detik)
+    EXPIRED = "expired"                  # batas waktu bayar habis
 
 
 class Vendor(Base):
@@ -53,14 +56,24 @@ class Order(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     token: Mapped[str] = mapped_column(String(40), unique=True, index=True)
-    pickup_code: Mapped[str] = mapped_column(String(8), index=True)
+    pickup_code: Mapped[str | None] = mapped_column(String(8), nullable=True, index=True)
     vendor_id: Mapped[int] = mapped_column(ForeignKey("vendors.id"), index=True)
-    customer_name: Mapped[str] = mapped_column(String(40))
+    customer_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
     pickup_time: Mapped[str] = mapped_column(String(5))
     note: Mapped[str] = mapped_column(String(80), default="")
     total: Mapped[int] = mapped_column(Integer)
-    status: Mapped[str] = mapped_column(String(20), default=OrderStatus.CREATED, index=True)
+    status: Mapped[str] = mapped_column(String(20), default=OrderStatus.PENDING_PAYMENT, index=True)
+
+    receipt_path: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    receipt_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    receipt_tx_ref: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    receipt_amount: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    receipt_date: Mapped[str | None] = mapped_column(String(20), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(DateTime)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     revealed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     reveal_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -84,3 +97,13 @@ class OrderItem(Base):
     subtotal: Mapped[int] = mapped_column(Integer)
 
     order: Mapped[Order] = relationship(back_populates="items")
+
+
+class UsedReceipt(Base):
+    __tablename__ = "used_receipts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    image_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    tx_ref: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
+    amount: Mapped[int] = mapped_column(Integer)
+    used_at: Mapped[datetime] = mapped_column(DateTime)

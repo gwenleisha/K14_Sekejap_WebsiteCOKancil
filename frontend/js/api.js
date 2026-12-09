@@ -8,9 +8,11 @@ const API = (() => {
   async function req(path, opt = {}) {
     let r;
     try {
-      const headers = opt.body
-        ? { 'Content-Type': 'application/json', ...(opt.headers || {}) }
-        : (opt.headers || {});
+      const headers = opt.body instanceof FormData
+        ? (opt.headers || {})
+        : opt.body
+          ? { 'Content-Type': 'application/json', ...(opt.headers || {}) }
+          : (opt.headers || {});
       r = await fetch(BASE + path, { ...opt, headers });
     } catch (e) {
       const err = new Error('Tidak bisa terhubung ke server. Pastikan backend sudah berjalan.');
@@ -35,6 +37,17 @@ const API = (() => {
     getFavorites: (limit = 3) => req('/api/pengguna/favorites?limit=' + limit),
     createOrder: body => req('/api/pengguna/orders', { method: 'POST', body: JSON.stringify(body) }),
     getOrder: token => req('/api/pengguna/orders/' + enc(token)),
+    uploadReceipt: (token, file) => {
+      const fd = new FormData();
+      fd.append('file', file);
+      return req(`/api/pengguna/orders/${enc(token)}/receipt`, { method: 'POST', body: fd });
+    },
+    receiptUrl: token => BASE + '/api/pengguna/orders/' + enc(token) + '/receipt',
+    submitCustomer: (token, name) =>
+      req(`/api/pengguna/orders/${enc(token)}/customer`, {
+        method: 'POST',
+        body: JSON.stringify({ name }),
+      }),
     revealOrder: token => req(`/api/pengguna/orders/${enc(token)}/reveal`, { method: 'POST' }),
     completeOrder: token => req(`/api/pengguna/orders/${enc(token)}/complete`, { method: 'POST' }),
   };

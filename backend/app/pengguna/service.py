@@ -1,4 +1,4 @@
-"""Logika layanan bagian Pengguna: katalog vendor, favorit, buat/lihat pesanan, dan reveal kode."""
+"""Logika layanan bagian Pengguna: katalog vendor, buat pesanan, verifikasi bukti bayar, isi nama, & reveal kode."""
 from __future__ import annotations
 
 import logging
@@ -6,14 +6,16 @@ import math
 import secrets
 import threading
 from datetime import datetime, timedelta
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..config import settings
 from ..database import SessionLocal
-from ..models import MenuItem, Order, OrderItem, OrderStatus, Vendor
+from ..models import MenuItem, Order, OrderItem, OrderStatus, UsedReceipt, Vendor
+from . import receipt
 from .schemas import (
     FavoriteOut,
     MenuItemOut,
@@ -21,6 +23,7 @@ from .schemas import (
     OrderCreate,
     OrderItemOut,
     OrderOut,
+    ReceiptOut,
     VendorOut,
 )
 
@@ -61,14 +64,23 @@ def _load_order(db: Session, token: str) -> Order:
     return order
 
 
-def _expire_reveal_if_needed(db: Session, order: Order) -> None:
+def _expire_if_needed(db: Session, order: Order) -> None:
     if (
+        order.status == OrderStatus.PENDING_PAYMENT
+        and order.expires_at is not None
+        and now_local() > order.expires_at
+    ):
+        order.status = OrderStatus.EXPIRED
+        db.commit()
+    elif (
         order.status == OrderStatus.REVEALED
         and order.reveal_expires_at is not None
         and now_local() >= order.reveal_expires_at
     ):
+        receipt_path = order.receipt_path
         db.delete(order)
         db.commit()
+        receipt.delete_receipt_file(receipt_path)
         raise OrderError(
             410,
             "Kode verifikasi sudah kedaluwarsa. Pesanan otomatis lunas dan dihapus dari database.",
@@ -87,9 +99,12 @@ def cleanup_expired_reveals(db: Session) -> int:
     ).all()
     if not expired:
         return 0
+    receipt_paths = [order.receipt_path for order in expired]
     for order in expired:
         db.delete(order)
     db.commit()
+    for path in receipt_paths:
+        receipt.delete_receipt_file(path)
     return len(expired)
 
 
@@ -103,8 +118,10 @@ def _delete_if_expired(token: str) -> None:
                 and order.reveal_expires_at is not None
                 and now_local() >= order.reveal_expires_at
             ):
+                receipt_path = order.receipt_path
                 db.delete(order)
                 db.commit()
+                receipt.delete_receipt_file(receipt_path)
     except Exception as exc:  # pragma: no cover - pengaman thread background
         log.warning("Gagal menghapus pesanan kedaluwarsa %s: %s", token, exc)
 
@@ -161,10 +178,21 @@ def _order_out(o: Order) -> OrderOut:
             for it in o.items
         ],
     )
+    if o.status == OrderStatus.PENDING_PAYMENT and o.expires_at is not None:
+        out.expires_at = o.expires_at.isoformat(timespec="seconds")
+        out.expires_at_label = f"{o.expires_at:%H:%M}"
     if is_revealed and o.reveal_expires_at is not None:
         rem = max(0, math.ceil((o.reveal_expires_at - now_local()).total_seconds()))
         out.reveal_expires_at = o.reveal_expires_at.isoformat(timespec="seconds")
         out.reveal_remaining_seconds = rem
+    if o.receipt_path:
+        out.receipt = ReceiptOut(
+            verified=True,
+            amount=o.receipt_amount,
+            date=o.receipt_date,
+            tx_ref=o.receipt_tx_ref,
+            image_url=f"/api/pengguna/orders/{o.token}/receipt",
+        )
     return out
 
 
@@ -255,7 +283,7 @@ def _generate_pickup_code(db: Session, vendor_id: int) -> str:
 
 
 def create_order(db: Session, data: OrderCreate) -> OrderOut:
-    """Buat pesanan baru, validasi waktu & stok, lalu hitung total di server."""
+    """Buat pesanan berstatus pending_payment, validasi waktu & stok, lalu hitung total di server."""
     vendor = db.scalar(
         select(Vendor).where(
             Vendor.code == data.vendor_code.strip().upper(),
@@ -300,7 +328,6 @@ def create_order(db: Session, data: OrderCreate) -> OrderOut:
             raise OrderError(409, f"Menu '{menu.name}' sedang habis")
         subtotal = menu.price * qty
         total += subtotal
-        menu.order_count += qty
         order_items.append(
             OrderItem(
                 menu_item_id=menu.id,
@@ -313,14 +340,13 @@ def create_order(db: Session, data: OrderCreate) -> OrderOut:
 
     order = Order(
         token=secrets.token_urlsafe(16),
-        pickup_code=_generate_pickup_code(db, vendor.id),
         vendor_id=vendor.id,
-        customer_name=data.customer_name,
         pickup_time=data.pickup_time,
         note=data.note,
         total=total,
-        status=OrderStatus.CREATED,
+        status=OrderStatus.PENDING_PAYMENT,
         created_at=now,
+        expires_at=now + timedelta(minutes=settings.payment_expiry_minutes),
         items=order_items,
     )
     db.add(order)
@@ -330,15 +356,102 @@ def create_order(db: Session, data: OrderCreate) -> OrderOut:
 
 def get_order(db: Session, token: str) -> OrderOut:
     order = _load_order(db, token)
-    _expire_reveal_if_needed(db, order)
+    _expire_if_needed(db, order)
+    return _order_out(order)
+
+
+def verify_payment_receipt(db: Session, token: str, image_bytes: bytes) -> OrderOut:
+    """Verifikasi screenshot bukti bayar QRIS dengan OCR lokal sebelum langkah isi nama."""
+    order = _load_order(db, token)
+    _expire_if_needed(db, order)
+    if order.status == OrderStatus.EXPIRED:
+        raise OrderError(410, "Waktu pembayaran habis. Silakan buat pesanan lagi.")
+    if order.status != OrderStatus.PENDING_PAYMENT:
+        return _order_out(order)
+
+    today = now_local().date()
+    try:
+        result = receipt.verify_receipt(image_bytes, order.total, today)
+    except receipt.ReceiptError as exc:
+        raise OrderError(exc.status_code, exc.message) from exc
+
+    if settings.receipt_block_duplicate:
+        cond = UsedReceipt.image_hash == result.image_hash
+        if result.tx_ref:
+            cond = or_(cond, UsedReceipt.tx_ref == result.tx_ref)
+        existing = db.scalar(select(UsedReceipt).where(cond))
+        if existing is not None:
+            raise OrderError(409, "Bukti pembayaran ini sudah pernah digunakan untuk pesanan lain.")
+
+    saved_path = receipt.save_receipt_file(order.token, image_bytes, result.ext)
+    now = now_local()
+    if db.scalar(select(UsedReceipt).where(UsedReceipt.image_hash == result.image_hash)) is None:
+        db.add(
+            UsedReceipt(
+                image_hash=result.image_hash,
+                tx_ref=result.tx_ref,
+                amount=order.total,
+                used_at=now,
+            )
+        )
+
+    order.status = OrderStatus.PAID
+    order.paid_at = now
+    order.receipt_path = str(saved_path)
+    order.receipt_hash = result.image_hash
+    order.receipt_tx_ref = result.tx_ref
+    order.receipt_amount = result.detected_amount
+    order.receipt_date = result.detected_date.isoformat() if result.detected_date else None
+    db.commit()
+    return _order_out(order)
+
+
+def get_receipt_path(db: Session, token: str) -> Path:
+    order = _load_order(db, token)
+    _expire_if_needed(db, order)
+    if not order.receipt_path:
+        raise OrderError(404, "Bukti pembayaran tidak ditemukan.")
+    path = Path(order.receipt_path)
+    if not path.is_file():
+        raise OrderError(404, "File bukti pembayaran tidak ditemukan.")
+    return path
+
+
+def submit_customer(db: Session, token: str, name: str) -> OrderOut:
+    """Simpan nama pembeli setelah bukti bayar terverifikasi dan buat kode ambil 4 karakter."""
+    order = _load_order(db, token)
+    _expire_if_needed(db, order)
+    if order.status == OrderStatus.EXPIRED:
+        raise OrderError(410, "Waktu pembayaran habis. Silakan buat pesanan lagi.")
+    if order.status == OrderStatus.PENDING_PAYMENT:
+        raise OrderError(409, "Unggah dan verifikasi bukti pembayaran terlebih dahulu.")
+    if order.status in {OrderStatus.SUBMITTED, OrderStatus.REVEALED}:
+        return _order_out(order)
+
+    order.customer_name = name
+    order.pickup_code = _generate_pickup_code(db, order.vendor_id)
+    order.status = OrderStatus.SUBMITTED
+    order.submitted_at = now_local()
+
+    for it in order.items:
+        if it.menu_item_id is not None:
+            menu_item = db.get(MenuItem, it.menu_item_id)
+            if menu_item is not None:
+                menu_item.order_count += it.quantity
+
+    db.commit()
     return _order_out(order)
 
 
 def reveal_order(db: Session, token: str) -> OrderOut:
     """Buka kode verifikasi selama 30 detik sebelum pesanan otomatis lunas & dihapus."""
     order = _load_order(db, token)
-    _expire_reveal_if_needed(db, order)
-    if order.status == OrderStatus.CREATED:
+    _expire_if_needed(db, order)
+    if order.status in {OrderStatus.PENDING_PAYMENT, OrderStatus.PAID}:
+        raise OrderError(409, "Lengkapi verifikasi pembayaran dan nama pesanan terlebih dahulu.")
+    if order.status == OrderStatus.EXPIRED:
+        raise OrderError(410, "Pesanan sudah kedaluwarsa.")
+    if order.status == OrderStatus.SUBMITTED:
         now = now_local()
         order.status = OrderStatus.REVEALED
         order.revealed_at = now
@@ -357,6 +470,8 @@ def complete_order(db: Session, token: str) -> OrderCompletedOut:
         raise OrderError(409, "Kode verifikasi belum ditampilkan.")
     if order.reveal_expires_at and now_local() + timedelta(seconds=1) < order.reveal_expires_at:
         raise OrderError(409, "Waktu tampil kode verifikasi belum habis.")
+    receipt_path = order.receipt_path
     db.delete(order)
     db.commit()
+    receipt.delete_receipt_file(receipt_path)
     return OrderCompletedOut(detail="Pesanan telah otomatis lunas dan dihapus dari database.")
