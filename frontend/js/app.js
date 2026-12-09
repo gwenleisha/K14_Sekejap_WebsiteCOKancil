@@ -93,8 +93,7 @@ function render0() {
   <div><b>1</b><h3>Pilih menu</h3><p>Buka website, pilih vendor kantin dan makanan yang kamu mau.</p></div>
   <div><b>2</b><h3>Bayar QRIS</h3><p>Scan QRIS, pembayaran terkonfirmasi otomatis.</p></div>
   <div><b>3</b><h3>Isi nama</h3><p>Masukkan namamu, lalu kamu mendapat kode pesanan.</p></div>
-  <div><b>4</b><h3>Ambil</h3><p>Datang ke kantin Fasilkom, sebut nama atau tunjukkan kode ke vendor.</p></div></div></div></section>
-  <section class="sec" id="untuk-vendor"><div class="w"><div class="band">${pandaPeek('bp')}<div><h2>Vendor cukup pakai WhatsApp</h2><p>Tidak perlu aplikasi tambahan. Setiap pesanan yang sudah dibayar langsung masuk ke WA vendor, lengkap dengan nama pembeli, jam ambil, dan catatan.</p><button class="btn" style="margin-top:18px;background:var(--org)" onclick="go('panel')">Coba panel ketersediaan</button></div><div class="wa"><b>Pesanan K7R3</b><br>Nama: Budi<br>2x 10 sate ayam, 1x Lontong<br>Ambil jam 12:15<br>Catatan: tanpa pedas<br>Dibungkus · Sudah dibayar Rp31.000</div></div></div></section>`;
+  <div><b>4</b><h3>Ambil</h3><p>Datang ke kantin Fasilkom, sebut nama atau tunjukkan kode ke vendor.</p></div></div></div></section>`;
   }
 
   if (s.step === 'menu') {
