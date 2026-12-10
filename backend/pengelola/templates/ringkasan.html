@@ -1,0 +1,116 @@
+{# ringkasan.html: halaman awal panel pengelola. #}
+{# Berisi angka penting hari ini, pesanan aktif, aktivitas terbaru, dan keadaan setiap vendor hari ini. #}
+{% extends "base.html" %}
+{% block judul %}Ringkasan{% endblock %}
+{% block judul_halaman %}Ringkasan{% endblock %}
+{% block aksi_halaman %}<a class="tombol tombol-garis" href="{{ url_for('ringkasan') }}">Muat ulang</a>{% endblock %}
+{% block isi %}
+<div class="statistik">
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Vendor buka</span>
+    <b class="angka">{{ statistik.vendor_buka }} <small>/ {{ statistik.vendor_total }}</small></b>
+  </div>
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Menu tersedia</span>
+    <b class="angka">{{ statistik.menu_tersedia }} <small>/ {{ statistik.menu_total }}</small></b>
+  </div>
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Pesanan aktif</span>
+    <b class="angka">{{ pesanan_aktif | length }}</b>
+    <small class="redup">sudah dibayar, belum diambil</small>
+  </div>
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Pendapatan hari ini</span>
+    <b class="angka">{{ hari_ini.pendapatan | rupiah }}</b>
+    <small class="redup">{{ hari_ini.dibayar }} pesanan dibayar · {{ hari_ini.selesai }} selesai</small>
+  </div>
+</div>
+
+<div class="grid-dua">
+  <section class="kartu">
+    <div class="kartu-kepala">
+      <h2>Pesanan aktif</h2>
+      <a href="{{ url_for('halaman_pesanan') }}">Lihat semua pesanan</a>
+    </div>
+    <table class="tabel">
+      <thead><tr><th>No.</th><th>Vendor</th><th>Pemesan</th><th>Ambil</th><th class="kanan">Total</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for data in pesanan_aktif %}
+        <tr>
+          <td><a class="tautan-tabel" href="{{ url_for('detail_pesanan', nomor=data.id) }}">{{ data.nomor }}</a></td>
+          <td>{{ data.nama_vendor }}</td>
+          <td>{{ data.nama }}</td>
+          <td>{{ data.jam_ambil }}</td>
+          <td class="kanan">{{ data.total | rupiah }}</td>
+          <td>
+            <span class="lencana lencana-{{ data.status }}">{{ data.label_status }}</span>
+            {% if data.label_wa %}<small class="label-wa{% if data.wa_status != 'terkirim' %} label-wa-gagal{% endif %}">{{ data.label_wa }}</small>{% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="kosong">Belum ada pesanan aktif.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <section class="kartu">
+    <div class="kartu-kepala">
+      <h2>Aktivitas terbaru</h2>
+      <a href="{{ url_for('halaman_aktivitas') }}">Lihat semua aktivitas</a>
+    </div>
+    <ul class="daftar-aktivitas">
+      {% for data in aktivitas_terbaru %}
+      <li>
+        <span class="sel-waktu"><b>{{ data.jam }}</b><small class="redup blok">{{ data.tanggal }}</small></span>
+        <span>
+          {% include "_aktivitas.html" %}
+          <small class="redup blok">
+            {{ data.pihak }}{% if data.nama_vendor %} · {{ data.nama_vendor }}{% endif %}
+            {% if data.nomor %} · <a href="{{ url_for('detail_pesanan', nomor=data.id_pesanan) }}">{{ data.nomor }}</a>{% endif %}
+          </small>
+        </span>
+      </li>
+      {% else %}
+      <li class="kosong">Belum ada aktivitas.</li>
+      {% endfor %}
+    </ul>
+  </section>
+</div>
+
+<section class="kartu">
+  <div class="kartu-kepala">
+    <h2>Vendor hari ini</h2>
+    <a href="{{ url_for('halaman_laporan') }}">Laporan pendapatan</a>
+  </div>
+  <table class="tabel">
+    <thead>
+      <tr><th>Vendor</th><th>Status</th><th class="kanan">Menu tersedia</th><th class="kanan">Pesanan dibayar</th><th class="kanan">Selesai</th><th class="kanan">Belum diambil</th><th class="kanan">Pendapatan hari ini</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for data in laporan_vendor %}
+      <tr>
+        <td><a class="tautan-tabel" href="{{ url_for('detail_vendor', kode_vendor=data.kode) }}">{{ data.nama }}</a> <span class="redup">{{ data.kode }}</span></td>
+        <td>{% if data.buka %}<span class="lencana lencana-buka">Buka</span>{% else %}<span class="lencana lencana-tutup">Tutup</span>{% endif %}</td>
+        <td class="kanan">{{ data.menu_tersedia }} / {{ data.menu_total }}</td>
+        <td class="kanan">{{ data.dibayar }}</td>
+        <td class="kanan">{{ data.selesai }}</td>
+        <td class="kanan">{{ data.aktif }}</td>
+        <td class="kanan tebal">{{ data.pendapatan | rupiah }}</td>
+        <td class="kanan satu-baris"><a href="{{ url_for('laporan_vendor', kode_vendor=data.kode) }}">Lihat rincian</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <td colspan="3">Semua vendor</td>
+        <td class="kanan">{{ hari_ini.dibayar }}</td>
+        <td class="kanan">{{ hari_ini.selesai }}</td>
+        <td class="kanan">{{ hari_ini.aktif }}</td>
+        <td class="kanan">{{ hari_ini.pendapatan | rupiah }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+</section>
+{% endblock %}

@@ -1,0 +1,44 @@
+{# vendor.html: daftar semua vendor. #}
+{% extends "base.html" %}
+{% block judul %}Vendor & menu{% endblock %}
+{% block judul_halaman %}Vendor &amp; menu{% endblock %}
+{% block aksi_halaman %}<a class="tombol" href="{{ url_for('vendor_baru') }}">+ Tambah vendor</a>{% endblock %}
+{% block isi %}
+<section class="kartu">
+  <div class="kartu-kepala">
+    <h2>Semua vendor</h2>
+    <span class="redup">Vendor yang tutup tidak tampil di website pembeli.</span>
+  </div>
+  <table class="tabel">
+    <thead>
+      <tr><th></th><th>Kode</th><th>Vendor</th><th>WhatsApp</th><th class="kanan">Menu tersedia</th><th>Status</th><th class="kanan">Aksi</th></tr>
+    </thead>
+    <tbody>
+      {% for data in daftar_vendor %}
+      <tr>
+        <td class="sel-gambar">{% with kunci = data.gambar %}{% include "_gambar.html" %}{% endwith %}</td>
+        <td class="tebal">{{ data.kode }}</td>
+        <td>
+          <a class="tautan-tabel" href="{{ url_for('detail_vendor', kode_vendor=data.kode) }}">{{ data.nama }}</a>
+          <small class="redup blok">{{ data.deskripsi }}</small>
+        </td>
+        <td>{% if data.whatsapp %}{{ data.whatsapp }}{% else %}<span class="redup">Belum diisi</span>{% endif %}</td>
+        <td class="kanan">{{ data.menu_tersedia }} / {{ data.menu_total }}</td>
+        <td>{% if data.buka %}<span class="lencana lencana-buka">Buka</span>{% else %}<span class="lencana lencana-tutup">Tutup</span>{% endif %}</td>
+        <td class="kanan">
+          <div class="grup-tombol">
+            <a class="tombol tombol-kecil tombol-garis" href="{{ url_for('detail_vendor', kode_vendor=data.kode) }}">Kelola menu</a>
+            <form method="post" action="{{ url_for('buka_tutup_vendor', kode_vendor=data.kode) }}">
+              <input type="hidden" name="kembali" value="daftar">
+              <button class="tombol tombol-kecil tombol-garis" type="submit">{% if data.buka %}Tutup{% else %}Buka{% endif %}</button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="kosong">Belum ada vendor. Tambahkan vendor pertama.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

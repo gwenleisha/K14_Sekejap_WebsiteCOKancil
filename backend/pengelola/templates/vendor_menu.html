@@ -1,0 +1,73 @@
+{# vendor_menu.html: tab "Menu" di halaman satu vendor: form tambah menu dan daftar menunya. #}
+{% extends "vendor_kerangka.html" %}
+{% block isi_vendor %}
+<section class="kartu" id="tambah-menu">
+  <div class="kartu-kepala"><h2>Tambah menu</h2></div>
+  <form method="post" action="{{ url_for('aksi_menu', kode_vendor=vendor.kode) }}" class="form-tambah-menu kartu-isi">
+    <input type="hidden" name="aksi" value="tambah">
+    <div>
+      <label for="nama-menu">Nama menu</label>
+      <input id="nama-menu" name="nama" maxlength="60" placeholder="Contoh: Sate taichan" value="{{ isian_menu.get('nama', '') }}" required>
+    </div>
+    <div>
+      <label for="harga-menu">Harga (Rp)</label>
+      <input id="harga-menu" name="harga" inputmode="numeric" placeholder="15000" value="{{ isian_menu.get('harga', '') }}" required>
+    </div>
+    <div>
+      <label for="gambar-menu">Gambar</label>
+      <select id="gambar-menu" name="gambar">
+        {% for gambar in daftar_gambar %}
+        <option value="{{ gambar.kunci }}" {% if gambar.kunci == isian_menu.get('gambar', vendor.gambar) %}selected{% endif %}>{{ gambar.kunci }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="tombol" type="submit">Tambah menu</button>
+  </form>
+</section>
+
+<section class="kartu" id="menu">
+  <div class="kartu-kepala">
+    <h2>Daftar menu</h2>
+    <span class="redup">Ubah nama, harga, atau gambar lalu tekan Simpan di baris itu.</span>
+  </div>
+  {% if daftar_menu %}
+  <div class="baris-menu kepala-menu">
+    <span></span><span>Nama menu</span><span>Harga (Rp)</span><span>Gambar</span><span></span><span>Stok</span><span></span>
+  </div>
+  {% endif %}
+  {% for data in daftar_menu %}
+  <div class="baris-menu {% if not data.tersedia %}habis{% endif %}">
+    {% with kunci = data.gambar %}{% include "_gambar.html" %}{% endwith %}
+    <form method="post" action="{{ url_for('aksi_menu', kode_vendor=vendor.kode) }}" class="form-ubah-menu">
+      <input type="hidden" name="aksi" value="ubah">
+      <input type="hidden" name="id_menu" value="{{ data.id }}">
+      <input name="nama" maxlength="60" value="{{ data.nama }}" aria-label="Nama menu" required>
+      <input name="harga" inputmode="numeric" value="{{ data.harga }}" aria-label="Harga {{ data.nama }}" required>
+      <select name="gambar" aria-label="Gambar {{ data.nama }}">
+        {% for gambar in daftar_gambar %}
+        <option value="{{ gambar.kunci }}" {% if gambar.kunci == data.gambar %}selected{% endif %}>{{ gambar.kunci }}</option>
+        {% endfor %}
+      </select>
+      <button class="tombol tombol-kecil tombol-garis" type="submit">Simpan</button>
+    </form>
+    <form method="post" action="{{ url_for('aksi_menu', kode_vendor=vendor.kode) }}">
+      <input type="hidden" name="aksi" value="ketersediaan">
+      <input type="hidden" name="id_menu" value="{{ data.id }}">
+      {% if data.tersedia %}
+      <button class="saklar saklar-nyala" type="submit" title="Tandai habis">Tersedia</button>
+      {% else %}
+      <button class="saklar" type="submit" title="Tandai tersedia">Habis</button>
+      {% endif %}
+    </form>
+    {# onsubmit confirm(): browser menanyakan "yakin?" sebelum form dikirim #}
+    <form method="post" action="{{ url_for('aksi_menu', kode_vendor=vendor.kode) }}" onsubmit="return confirm('Hapus menu ini?');">
+      <input type="hidden" name="aksi" value="hapus">
+      <input type="hidden" name="id_menu" value="{{ data.id }}">
+      <button class="tombol tombol-kecil tombol-bahaya" type="submit">Hapus</button>
+    </form>
+  </div>
+  {% else %}
+  <p class="kosong kartu-isi">Belum ada menu. Tambahkan menu pertama lewat form di atas.</p>
+  {% endfor %}
+</section>
+{% endblock %}

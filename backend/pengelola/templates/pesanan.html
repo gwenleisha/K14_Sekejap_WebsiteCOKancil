@@ -1,0 +1,74 @@
+{# pesanan.html: pesanan aktif dan pesanan selesai hari ini, bisa disaring per vendor. #}
+{# Vendor menerima pesanan lewat WhatsApp, jadi halaman ini hanya untuk memantau. #}
+{% extends "base.html" %}
+{% block judul %}Pesanan{% endblock %}
+{# Meta refresh: browser memuat ulang halaman ini otomatis supaya pesanan baru muncul. #}
+{% block kepala %}<meta http-equiv="refresh" content="{{ detik_refresh }}">{% endblock %}
+{% block judul_halaman %}Pesanan{% endblock %}
+{% block aksi_halaman %}<span class="redup kecil">Diperbarui otomatis tiap {{ detik_refresh }} detik</span>{% endblock %}
+{% block isi %}
+<p class="info info-alur">Pesanan yang sudah dibayar langsung dikirim ke WhatsApp vendor beserta kode verifikasinya. Vendor menyerahkan pesanan jika kode di HP pembeli sama dengan kode di WhatsApp. Pesanan selesai otomatis 30 detik setelah pembeli membuka kodenya.</p>
+
+<nav class="tab" aria-label="Saring per vendor">
+  <a href="{{ url_for('halaman_pesanan') }}" {% if kode_terpilih == "" %}class="aktif"{% endif %}>Semua vendor <span>{{ jumlah_semua }}</span></a>
+  {% for data in daftar_vendor %}
+  <a href="{{ url_for('halaman_pesanan', vendor=data.kode) }}" {% if kode_terpilih == data.kode %}class="aktif"{% endif %}>{{ data.nama }} <span>{{ jumlah_per_vendor.get(data.kode, 0) }}</span></a>
+  {% endfor %}
+</nav>
+
+<section class="kartu">
+  <div class="kartu-kepala"><h2>Pesanan aktif</h2><span class="redup">{{ pesanan_aktif | length }} pesanan</span></div>
+  <table class="tabel tabel-atas">
+    <thead>
+      <tr><th>No.</th><th>Vendor</th><th>Pemesan</th><th>Pesanan</th><th>Ambil</th><th class="kanan">Total</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for data in pesanan_aktif %}
+      <tr>
+        <td><a class="tautan-tabel" href="{{ url_for('detail_pesanan', nomor=data.id) }}">{{ data.nomor }}</a><small class="redup blok">dipesan {{ data.waktu_pesan | jam }}</small></td>
+        <td>{{ data.nama_vendor }}</td>
+        <td>{{ data.nama }}</td>
+        <td>
+          {% for item in data.item %}<div>{{ item.jumlah }}× {{ item.nama }}</div>{% endfor %}
+          {% if data.catatan %}<div class="catatan">Catatan: {{ data.catatan }}</div>{% endif %}
+        </td>
+        <td>{{ data.jam_ambil }}</td>
+        <td class="kanan">{{ data.total | rupiah }}</td>
+        <td>
+          <span class="lencana lencana-{{ data.status }}">{{ data.label_status }}</span>
+          {% if data.label_wa %}<small class="label-wa{% if data.wa_status != 'terkirim' %} label-wa-gagal{% endif %}">{{ data.label_wa }}</small>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="kosong">Belum ada pesanan aktif.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="kartu">
+  <div class="kartu-kepala"><h2>Selesai hari ini</h2><span class="redup">{{ riwayat | length }} pesanan · riwayat lengkap ada di tab Pendapatan &amp; pesanan tiap vendor</span></div>
+  <table class="tabel tabel-atas">
+    <thead><tr><th>No.</th><th>Vendor</th><th>Pemesan</th><th>Pesanan</th><th>Jam ambil</th><th>Kode dibuka</th><th>Selesai</th><th class="kanan">Total</th></tr></thead>
+    <tbody>
+      {% for data in riwayat %}
+      <tr>
+        <td><a class="tautan-tabel" href="{{ url_for('detail_pesanan', nomor=data.id) }}">{{ data.nomor }}</a><small class="redup blok">dipesan {{ data.waktu_pesan | jam }}</small></td>
+        <td>{{ data.nama_vendor }}</td>
+        <td>{{ data.nama }}</td>
+        <td>
+          {% for item in data.item %}<div>{{ item.jumlah }}× {{ item.nama }}</div>{% endfor %}
+          {% if data.catatan %}<div class="catatan">Catatan: {{ data.catatan }}</div>{% endif %}
+        </td>
+        <td>{{ data.jam_ambil }}</td>
+        <td>{{ data.waktu_buka_kode | jam }}</td>
+        <td>{{ data.waktu_selesai | jam }}</td>
+        <td class="kanan">{{ data.total | rupiah }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="kosong">Belum ada pesanan selesai hari ini.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

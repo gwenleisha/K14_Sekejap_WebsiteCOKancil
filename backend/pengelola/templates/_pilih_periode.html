@@ -1,0 +1,11 @@
+{# _pilih_periode.html: tombol periode laporan (Hari ini, 7 hari, 30 hari, Semua). #}
+{# Butuh variabel: daftar_periode dan periode. Jika ada variabel vendor, tautannya menuju tab Pendapatan vendor itu. #}
+<nav class="tab" aria-label="Periode laporan">
+  {% for kode, data in daftar_periode.items() %}
+  {% if vendor is defined %}
+  <a href="{{ url_for('laporan_vendor', kode_vendor=vendor.kode, periode=kode) }}" {% if kode == periode %}class="aktif" aria-current="page"{% endif %}>{{ data[0] }}</a>
+  {% else %}
+  <a href="{{ url_for('halaman_laporan', periode=kode) }}" {% if kode == periode %}class="aktif" aria-current="page"{% endif %}>{{ data[0] }}</a>
+  {% endif %}
+  {% endfor %}
+</nav>

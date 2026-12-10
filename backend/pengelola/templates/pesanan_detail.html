@@ -1,0 +1,102 @@
+{# pesanan_detail.html: detail satu pesanan beserta semua aktivitasnya dari awal sampai selesai. #}
+{% extends "base.html" %}
+{% block judul %}Pesanan {{ pesanan.nomor }}{% endblock %}
+{% block remah %}<a href="{{ url_for('halaman_pesanan') }}">Pesanan</a> / {{ pesanan.nomor }}{% endblock %}
+{% block judul_halaman %}
+Pesanan {{ pesanan.nomor }}
+<span class="lencana lencana-{{ pesanan.status }}">{{ pesanan.label_status }}</span>
+{% endblock %}
+{% block aksi_halaman %}
+<a class="tombol tombol-garis" href="{{ url_for('laporan_vendor', kode_vendor=pesanan.kode_vendor) }}">Pesanan lain di {{ pesanan.nama_vendor }}</a>
+{% endblock %}
+{% block isi %}
+<div class="grid-dua">
+  <div>
+    <section class="kartu">
+      <div class="kartu-kepala"><h2>Isi pesanan</h2><span class="redup">{{ pesanan.item | length }} menu</span></div>
+      <table class="tabel">
+        <thead><tr><th>Menu</th><th class="kanan">Harga</th><th class="kanan">Jumlah</th><th class="kanan">Subtotal</th></tr></thead>
+        <tbody>
+          {% for item in pesanan.item %}
+          <tr>
+            <td>{{ item.nama }}</td>
+            <td class="kanan">{{ item.harga | rupiah }}</td>
+            <td class="kanan">{{ item.jumlah }}×</td>
+            <td class="kanan">{{ item.subtotal | rupiah }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><td colspan="3">Total</td><td class="kanan">{{ pesanan.total | rupiah }}</td></tr></tfoot>
+      </table>
+    </section>
+
+    <section class="kartu">
+      <div class="kartu-kepala"><h2>Riwayat aktivitas</h2><span class="redup">tercatat otomatis</span></div>
+      <ol class="linimasa">
+        {% for data in daftar_aktivitas %}
+        <li>
+          <span class="linimasa-waktu"><b>{{ data.jam }}</b> <small class="redup">{{ data.tanggal }}</small></span>
+          <span class="lencana lencana-{{ data.pihak | lower }}">{{ data.pihak }}</span>
+          <span>{% include "_aktivitas.html" %}</span>
+        </li>
+        {% else %}
+        <li class="redup">Belum ada aktivitas yang tercatat untuk pesanan ini.</li>
+        {% endfor %}
+      </ol>
+    </section>
+  </div>
+
+  <div>
+  <section class="kartu">
+    <div class="kartu-kepala"><h2>Informasi pesanan</h2></div>
+    <dl class="daftar-info kartu-isi">
+      <dt>Pemesan</dt><dd>{{ pesanan.nama }}</dd>
+      <dt>Vendor</dt><dd><a class="tautan-tabel" href="{{ url_for('detail_vendor', kode_vendor=pesanan.kode_vendor) }}">{{ pesanan.nama_vendor }}</a> <span class="redup">{{ pesanan.kode_vendor }}</span></dd>
+      <dt>Catatan</dt><dd>{% if pesanan.catatan %}{{ pesanan.catatan }}{% else %}<span class="redup">Tidak ada</span>{% endif %}</dd>
+      <dt>Tanggal pesan</dt><dd>{{ pesanan.waktu_pesan | tanggal }}, {{ pesanan.waktu_pesan | jam }}</dd>
+      <dt>Jam ambil</dt><dd>{{ pesanan.jam_ambil }} <span class="redup">(dipilih pembeli)</span></dd>
+      <dt>Dibayar</dt><dd>{{ pesanan.waktu_bayar | jam }}</dd>
+      <dt>Kode dibuat</dt><dd>{{ pesanan.waktu_kirim | jam }} <span class="redup">(nama diisi, pesanan dikirim ke vendor)</span></dd>
+      <dt>Kode dibuka</dt><dd>{{ pesanan.waktu_buka_kode | jam }} <span class="redup">(pembeli di depan vendor)</span></dd>
+      <dt>Selesai</dt><dd>{{ pesanan.waktu_selesai | jam }}</dd>
+      <dt>Total</dt><dd class="tebal">{{ pesanan.total | rupiah }}</dd>
+      <dt>No. transaksi QRIS</dt><dd class="redup kecil">{{ pesanan.ref_bayar or "-" }}</dd>
+    </dl>
+  </section>
+
+  {# Kartu WhatsApp hanya muncul setelah pembeli mengisi nama (pesanan dikirim ke vendor). #}
+  {# Pengirimannya dilakukan server pembeli; panel ini hanya menampilkan hasil dan isi pesannya. #}
+  {% if pesanan.waktu_kirim %}
+  <section class="kartu">
+    <div class="kartu-kepala">
+      <h2>WhatsApp ke vendor</h2>
+      <span class="redup">dikirim server pembeli lewat Fonnte</span>
+    </div>
+    <div class="kartu-isi">
+      {% if pesanan.wa_status == "terkirim" %}
+      <p class="tanpa-jarak-atas"><span class="lencana lencana-selesai">Terkirim</span> pukul {{ pesanan.wa_waktu | jam }}</p>
+      {% elif pesanan.wa_status in ["gagal", "tanpa_nomor"] %}
+      <p class="tanpa-jarak-atas"><span class="lencana lencana-batal">Belum terkirim</span></p>
+      {% elif pesanan.wa_status == "nonaktif" %}
+      <p class="tanpa-jarak-atas"><span class="lencana lencana-menunggu">Tidak dikirim otomatis</span></p>
+      {% else %}
+      <p class="tanpa-jarak-atas"><span class="lencana lencana-menunggu">Belum ada kabar</span> Server pembeli mengirim WhatsApp beberapa detik setelah pembeli mengisi nama.</p>
+      {% endif %}
+      {% if pesanan.wa_keterangan %}<p class="redup kecil">{{ pesanan.wa_keterangan }}</p>{% endif %}
+      {% if pesanan.wa_pesan %}
+      <p class="judul-pratinjau">Isi pesan <span class="redup">(teks di antara tanda * tampil tebal di WhatsApp)</span></p>
+      <pre class="pratinjau-wa">{{ pesanan.wa_pesan }}</pre>
+      <div class="grup-tombol grup-tombol-wa">
+        {% if tautan_wa %}
+        <a class="tombol tombol-kecil tombol-garis" href="{{ tautan_wa }}" target="_blank" rel="noopener">Kirim manual lewat WhatsApp ↗</a>
+        {% else %}
+        <span class="redup kecil">Nomor WhatsApp vendor belum diisi. <a href="{{ url_for('informasi_vendor', kode_vendor=pesanan.kode_vendor) }}">Isi di tab Informasi vendor</a></span>
+        {% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
+  </div>
+</div>
+{% endblock %}

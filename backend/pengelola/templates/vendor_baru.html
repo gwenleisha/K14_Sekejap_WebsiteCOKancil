@@ -1,0 +1,39 @@
+{# vendor_baru.html: form untuk menambah vendor baru. #}
+{% extends "base.html" %}
+{% block judul %}Tambah vendor{% endblock %}
+{% block remah %}<a href="{{ url_for('halaman_vendor') }}">Vendor &amp; menu</a> / Tambah vendor{% endblock %}
+{% block judul_halaman %}Tambah vendor{% endblock %}
+{% block isi %}
+<section class="kartu kartu-form">
+  <form method="post" class="form kartu-isi">
+    <div class="dua-isian">
+      <div>
+        <label for="kode">Kode vendor</label>
+        <input id="kode" name="kode" maxlength="4" placeholder="Contoh: C2" value="{{ isian.get('kode', '') }}" required>
+        <small class="bantuan">Satu huruf diikuti angka, sesuai nomor tenant di kantin. Tidak bisa diubah nanti.</small>
+      </div>
+      <div>
+        <label for="nama">Nama vendor</label>
+        <input id="nama" name="nama" maxlength="60" placeholder="Contoh: Warung Bakso Pak Kumis" value="{{ isian.get('nama', '') }}" required>
+      </div>
+    </div>
+
+    <label for="deskripsi">Deskripsi singkat</label>
+    <input id="deskripsi" name="deskripsi" maxlength="120" placeholder="Contoh: Bakso urat, mie ayam, es teh" value="{{ isian.get('deskripsi', '') }}">
+
+    <label for="whatsapp">Nomor WhatsApp vendor (opsional)</label>
+    <input id="whatsapp" name="whatsapp" inputmode="tel" placeholder="Contoh: 081234567890" value="{{ isian.get('whatsapp', '') }}">
+    <small class="bantuan">Vendor menerima pesanan lewat WhatsApp di nomor ini. Nomor hanya disimpan di database lokal, tidak ikut ke git.</small>
+
+    <label>Gambar vendor</label>
+    {% with gambar_terpilih = isian.get('gambar', '') %}{% include "_pilih_gambar.html" %}{% endwith %}
+
+    <p class="info">Vendor baru dibuat dalam keadaan <b>tutup</b>. Tambahkan menunya dulu, lalu buka vendor supaya tampil di website pembeli.</p>
+
+    <div class="grup-tombol">
+      <button class="tombol" type="submit">Simpan vendor</button>
+      <a class="tombol tombol-garis" href="{{ url_for('halaman_vendor') }}">Batal</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

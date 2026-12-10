@@ -1,0 +1,54 @@
+{# aktivitas.html: semua aktivitas pembeli, vendor, pengelola, dan sistem, terbaru di atas. #}
+{% extends "base.html" %}
+{% block judul %}Aktivitas{% endblock %}
+{# Meta refresh: browser memuat ulang halaman ini otomatis supaya aktivitas baru muncul. #}
+{% block kepala %}<meta http-equiv="refresh" content="{{ detik_refresh }}">{% endblock %}
+{% block judul_halaman %}Aktivitas{% endblock %}
+{% block aksi_halaman %}<span class="redup kecil">Diperbarui otomatis tiap {{ detik_refresh }} detik</span>{% endblock %}
+{% block isi %}
+<form method="get" class="kartu kartu-isi form-saring">
+  <div>
+    <label for="vendor">Vendor</label>
+    <select id="vendor" name="vendor">
+      <option value="">Semua vendor</option>
+      {% for data in daftar_vendor %}
+      <option value="{{ data.kode }}" {% if data.kode == kode_terpilih %}selected{% endif %}>{{ data.kode }} · {{ data.nama }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="pihak">Pihak</label>
+    <select id="pihak" name="pihak">
+      <option value="">Semua pihak</option>
+      {% for pihak in daftar_pihak %}
+      <option value="{{ pihak }}" {% if pihak == pihak_terpilih %}selected{% endif %}>{{ pihak }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button class="tombol" type="submit">Terapkan</button>
+  {% if kode_terpilih or pihak_terpilih %}<a class="tombol tombol-garis" href="{{ url_for('halaman_aktivitas') }}">Hapus saringan</a>{% endif %}
+</form>
+
+<section class="kartu">
+  <div class="kartu-kepala">
+    <h2>Catatan aktivitas</h2>
+    <span class="redup">{{ daftar_aktivitas | length }} aktivitas · pesanan dari website pembeli tercatat otomatis</span>
+  </div>
+  <table class="tabel">
+    <thead><tr><th>Waktu</th><th>Pihak</th><th>Aktivitas</th><th>Vendor</th><th>Pesanan</th></tr></thead>
+    <tbody>
+      {% for data in daftar_aktivitas %}
+      <tr>
+        <td class="sel-waktu"><b>{{ data.jam }}</b><small class="redup blok">{{ data.tanggal }}</small></td>
+        <td><span class="lencana lencana-{{ data.pihak | lower }}">{{ data.pihak }}</span></td>
+        <td>{% include "_aktivitas.html" %}</td>
+        <td>{% if data.kode_vendor %}<a class="tautan-tabel" href="{{ url_for('detail_vendor', kode_vendor=data.kode_vendor) }}">{{ data.nama_vendor or data.kode_vendor }}</a>{% else %}<span class="redup">-</span>{% endif %}</td>
+        <td>{% if data.nomor %}<a class="tautan-tabel" href="{{ url_for('detail_pesanan', nomor=data.id_pesanan) }}">{{ data.nomor }}</a>{% else %}<span class="redup">-</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" class="kosong">Belum ada aktivitas{% if kode_terpilih or pihak_terpilih %} untuk saringan ini{% endif %}.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

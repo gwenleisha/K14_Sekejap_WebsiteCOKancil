@@ -1,0 +1,17 @@
+{# _pilih_gambar.html: pilihan gambar berbentuk kotak-kotak (radio button, tanpa JavaScript). #}
+{# Butuh variabel: daftar_gambar dan gambar_terpilih. #}
+<div class="pilih-gambar" role="radiogroup" aria-label="Gambar">
+  {% for gambar in daftar_gambar %}
+  <label title="{{ gambar.kunci }}">
+    <input type="radio" name="gambar" value="{{ gambar.kunci }}" {% if gambar.kunci == gambar_terpilih %}checked{% endif %} required>
+    <span class="kotak-gambar">
+      {% if gambar.ada_foto %}
+      <img src="{{ url_for('gambar', nama_file=gambar.kunci ~ '.webp') }}" alt="">
+      {% else %}
+      <i>{{ gambar.kunci[:2] | upper }}</i>
+      {% endif %}
+      <small>{{ gambar.kunci }}</small>
+    </span>
+  </label>
+  {% endfor %}
+</div>

@@ -1,0 +1,52 @@
+{# vendor_informasi.html: tab "Informasi vendor": nama, deskripsi, nomor WhatsApp, dan gambar vendor, #}
+{# ditambah penjelasan cara vendor menerima pesanan lewat WhatsApp. #}
+{% extends "vendor_kerangka.html" %}
+{% block isi_vendor %}
+<section class="kartu">
+  <div class="kartu-kepala">
+    <h2>Informasi vendor</h2>
+    <span class="redup">Nama, deskripsi, dan gambar ini tampil di kartu vendor pada website pembeli.</span>
+  </div>
+  <form method="post" class="form kartu-isi grid-informasi">
+    <div>
+      <label>Kode vendor</label>
+      <input value="{{ vendor.kode }}" disabled>
+      <small class="bantuan">Kode vendor tidak bisa diubah.</small>
+
+      <label for="nama">Nama vendor</label>
+      <input id="nama" name="nama" maxlength="60" value="{{ isian.get('nama', vendor.nama) }}" required>
+
+      <label for="deskripsi">Deskripsi singkat</label>
+      <input id="deskripsi" name="deskripsi" maxlength="120" value="{{ isian.get('deskripsi', vendor.deskripsi) }}">
+
+      <label for="whatsapp">Nomor WhatsApp vendor</label>
+      <input id="whatsapp" name="whatsapp" inputmode="tel" placeholder="Contoh: 081234567890" value="{{ isian.get('whatsapp', vendor.whatsapp) }}">
+      <small class="bantuan">Vendor menerima pesanan lewat WhatsApp di nomor ini. Nomor hanya disimpan di database lokal, tidak ikut ke git.</small>
+    </div>
+    <div>
+      <label>Gambar vendor</label>
+      {% with gambar_terpilih = isian.get('gambar', vendor.gambar) %}{% include "_pilih_gambar.html" %}{% endwith %}
+    </div>
+    <div class="grup-tombol">
+      <button class="tombol" type="submit">Simpan informasi</button>
+      <a class="tombol tombol-garis" href="{{ url_for('informasi_vendor', kode_vendor=vendor.kode) }}">Batalkan perubahan</a>
+    </div>
+  </form>
+</section>
+
+<section class="kartu">
+  <div class="kartu-kepala">
+    <h2>Pesanan lewat WhatsApp</h2>
+    {% if vendor.whatsapp %}<span class="lencana lencana-buka">Nomor terisi</span>{% else %}<span class="lencana lencana-tutup">Nomor belum diisi</span>{% endif %}
+  </div>
+  <div class="kartu-isi">
+    <p class="tanpa-jarak-atas">Vendor tidak membuka website. Setiap pesanan yang sudah dibayar dikirim server pembeli ke WhatsApp vendor ini, lengkap dengan kode verifikasi, nama pembeli, isi pesanan, dan jam ambil. Vendor menyerahkan pesanan jika kode di HP pembeli sama dengan kode di WhatsApp.</p>
+    {% if vendor.whatsapp %}
+    <p class="info">Pesanan baru dikirim ke <b>{{ vendor.whatsapp }}</b>.</p>
+    {% else %}
+    <p class="info">Isi nomor WhatsApp di atas supaya pesanan bisa dikirim ke vendor ini.</p>
+    {% endif %}
+    <p class="redup kecil">Pesan dikirim lewat Fonnte memakai token FONNTE_TOKEN di file backend/.env milik server pembeli.</p>
+  </div>
+</section>
+{% endblock %}

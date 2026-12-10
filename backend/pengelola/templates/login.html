@@ -1,0 +1,19 @@
+{# login.html: pengelola masuk dengan username dan password. #}
+{% extends "base.html" %}
+{% block judul %}Masuk{% endblock %}
+{% block isi %}
+<section class="kartu kartu-login">
+  <div class="kartu-isi">
+    <div class="merek merek-login"><span class="titik"></span>Sekejap<small>Pengelola</small></div>
+    <h1>Masuk ke panel pengelola</h1>
+    <p class="redup">Kelola vendor, menu, dan pesanan kantin dari satu tempat.</p>
+    <form method="post" class="form">
+      <label for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" required autofocus>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="tombol tombol-penuh" type="submit">Masuk</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

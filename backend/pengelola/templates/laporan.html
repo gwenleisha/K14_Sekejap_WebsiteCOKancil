@@ -1,0 +1,86 @@
+{# laporan.html: laporan pendapatan semua vendor dalam satu periode: #}
+{# ringkasan angka, pendapatan per vendor, pendapatan per tanggal, dan menu terlaris. #}
+{% extends "base.html" %}
+{% block judul %}Laporan pendapatan{% endblock %}
+{% block judul_halaman %}Laporan pendapatan{% endblock %}
+{% block isi %}
+{% include "_pilih_periode.html" %}
+
+<div class="statistik">
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Pendapatan · {{ daftar_periode[periode][0] | lower }}</span>
+    <b class="angka">{{ total.pendapatan | rupiah }}</b>
+    <small class="redup">dari pesanan yang sudah dibayar</small>
+  </div>
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Pesanan dibayar</span>
+    <b class="angka">{{ total.dibayar }}</b>
+    <small class="redup">{{ total.selesai }} selesai · {{ total.aktif }} belum diambil</small>
+  </div>
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Rata-rata per pesanan</span>
+    <b class="angka">{{ total.rata_rata | rupiah }}</b>
+  </div>
+  <div class="kartu kartu-isi">
+    <span class="label-angka">Batal (tidak dibayar)</span>
+    <b class="angka">{{ total.batal }}</b>
+    <small class="redup">{{ total.menunggu }} masih menunggu pembayaran</small>
+  </div>
+</div>
+
+<div class="grid-dua">
+  <div>
+    <section class="kartu">
+      <div class="kartu-kepala"><h2>Pendapatan per vendor</h2><span class="redup">Klik nama vendor untuk melihat rinciannya</span></div>
+      <table class="tabel">
+        <thead>
+          <tr><th>Vendor</th><th class="kanan">Dibayar</th><th class="kanan">Selesai</th><th class="kanan">Belum diambil</th><th class="kanan">Batal</th><th class="kanan">Rata-rata</th><th class="kanan">Pendapatan</th></tr>
+        </thead>
+        <tbody>
+          {% for data in laporan_vendor %}
+          <tr>
+            <td><a class="tautan-tabel" href="{{ url_for('laporan_vendor', kode_vendor=data.kode, periode=periode) }}">{{ data.nama }}</a> <span class="redup">{{ data.kode }}</span></td>
+            <td class="kanan">{{ data.dibayar }}</td>
+            <td class="kanan">{{ data.selesai }}</td>
+            <td class="kanan">{{ data.aktif }}</td>
+            <td class="kanan">{{ data.batal }}</td>
+            <td class="kanan">{{ data.rata_rata | rupiah }}</td>
+            <td class="kanan tebal">{{ data.pendapatan | rupiah }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td>Semua vendor</td>
+            <td class="kanan">{{ total.dibayar }}</td>
+            <td class="kanan">{{ total.selesai }}</td>
+            <td class="kanan">{{ total.aktif }}</td>
+            <td class="kanan">{{ total.batal }}</td>
+            <td class="kanan">{{ total.rata_rata | rupiah }}</td>
+            <td class="kanan">{{ total.pendapatan | rupiah }}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </section>
+
+    <section class="kartu">
+      <div class="kartu-kepala"><h2>Pendapatan per tanggal</h2><span class="redup">menurut tanggal pesan, semua vendor</span></div>
+      {% include "_per_tanggal.html" %}
+    </section>
+  </div>
+
+  <section class="kartu">
+    <div class="kartu-kepala"><h2>Menu terlaris</h2><span class="redup">semua vendor</span></div>
+    <table class="tabel">
+      <thead><tr><th>Menu</th><th class="kanan">Terjual</th><th class="kanan">Pendapatan</th></tr></thead>
+      <tbody>
+        {% for data in terlaris %}
+        <tr><td>{{ data.nama }}<small class="redup blok">{{ data.vendor }}</small></td><td class="kanan">{{ data.jumlah }}×</td><td class="kanan">{{ data.pendapatan | rupiah }}</td></tr>
+        {% else %}
+        <tr><td colspan="3" class="kosong">Belum ada menu terjual pada periode ini.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+{% endblock %}
