@@ -121,7 +121,7 @@ Kelompok 14 — Fakultas Ilmu Komputer UI
 | --- | --- | --- |
 | Gwendie Aleisha Fazila | 2606859244 | UI/UX & Frontend |
 | Bimo Adipati Iskandar | 2606805550 | Backend & Database (pengguna/pembeli) |
-| Mario Timothy Aiburian | 2606888036 | Backend & Database (vendor & pengelola) |
+| Mario Timothy Siburian | 2606888036 | Backend & Database (vendor & pengelola) |
 
 ## Dokumentasi lanjutan
 
