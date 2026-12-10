@@ -25,3 +25,17 @@ const IMG = Object.fromEntries(
 const art = (k, l) => IMG[k]
   ? `<img src="${IMG[k]}" alt="Foto ${l || k}" loading="lazy">`
   : `<svg viewBox="0 0 120 120" role="img" aria-label="Gambar ${l || k}">${A[k] || A.nasi}</svg>`;
+
+/* ===== Cocokkan menu ke foto yang paling pas (dari assets/img yang sudah ada) =====
+   Hanya menu yang fotonya kurang cocok; sisanya sudah benar dari backend. */
+const MENU_IMG = {
+  'Sop ayam + nasi': 'mieayam',
+  'Chicken spicy (+ nasi)': 'kremes',
+  'Tuna spicy (+ nasi)': 'pecellele',
+  'Fried chicken (+ nasi)': 'kremes',
+  'Ayam geprek (+ nasi)': 'ayambakar',
+};
+/* Foto satu menu: pakai foto yang dicocokkan kalau ada, kalau tidak pakai bawaan backend. */
+const artItem = (name, key, label) => art(MENU_IMG[name] || key, label || name);
+/* true kalau menu punya foto asli (webp), bukan ilustrasi SVG. */
+const hasPhoto = (name, key) => !!IMG[MENU_IMG[name] || key];

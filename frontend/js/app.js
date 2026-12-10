@@ -19,6 +19,7 @@ const toV = v => ({
 const rp = n => 'Rp' + Number(n).toLocaleString('id-ID');
 const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const $ = id => document.getElementById(id);
+const emp = m => `<div class="empty">${pandaFace('md', true)}<p>${m}</p></div>`;
 const errBox = () => s.err ? `<div class="note err" role="alert">${esc(s.err)}</div>` : '';
 
 /* ---------- state & timer ---------- */
@@ -102,11 +103,11 @@ function render0() {
 
   if (s.step === 'home') {
     const favHtml = FAV.length
-      ? FAV.map((f, r) => `<button class="fav${f.is_available ? '' : ' off'}" onclick="pick('${esc(f.vendor_code)}')"><span class="rk">${r + 1}</span><div class="ph">${art(f.image_key, f.item_name)}</div><b>${esc(f.item_name)}</b><small>${esc(f.vendor_name)} · ${rp(f.price)}</small></button>`).join('')
+      ? FAV.map((f, r) => `<button class="fav${f.is_available ? '' : ' off'}" onclick="pick('${esc(f.vendor_code)}')"><span class="rk">${r + 1}</span><div class="ph">${artItem(f.item_name, f.image_key)}</div><b>${esc(f.item_name)}</b><small>${esc(f.vendor_name)} · ${rp(f.price)}</small></button>`).join('')
       : `<p class="empty">${loading ? 'Memuat menu favorit…' : esc(loadErr || 'Belum ada menu favorit.')}</p>`;
 
     a.innerHTML = `<div class="w hero2"><div class="hl"><p class="kick">Pre-order Kantin Fasilkom UI</p><h1>Kantin Fasilkom,<br>tanpa antre.</h1><p class="lead">Pesan dari kelas atau lab, bayar lewat QRIS, lalu ambil bungkusanmu begitu sampai di kantin. Tidak perlu ikut antre saat jam istirahat.</p><button class="btn" onclick="jump('vendor')">Pesan sekarang</button></div>
-  <div class="stage2" aria-hidden="true"><div class="tan"></div><div class="circ">${art('sate')}</div><div class="stk big">Dibungkus</div></div></div>
+  <div class="stage2" aria-hidden="true"><div class="tan"></div>${bamboo()}<div class="circw">${pandaPeek()}<div class="say">Lapar? Pesan dulu~</div><div class="circ">${art('sate')}</div></div><div class="stk big">Dibungkus</div></div></div>
   <section class="sec"><div class="w"><h2>Favorit mahasiswa</h2><p>Tiga menu yang paling sering dibungkus.</p><div class="favs t3">${favHtml}</div></div></section>
   <section class="sec" id="vendor"><div class="w"><div class="srch"><input id="vq" type="search" aria-label="Cari vendor atau menu" placeholder="Cari vendor atau menu, mis. sate, katsu, ayam geprek" value="${esc(s.q)}" oninput="s.q=this.value;drawV()"></div><h2>Mau beli di mana?</h2><p>Pilih vendor kantin. Semua pesanan dibungkus, jadi bisa langsung dibawa ke kelas atau lab.</p>${errBox()}<div class="cats" id="vcats"></div></div></section>
   <section class="sec" id="menu"><div class="w"><h2>Menu</h2><p>Satu menu pilihan dari tiap vendor. Ketik di kolom pencarian untuk melihat menu lainnya.</p><div class="favs" id="mfav"></div></div></section>
@@ -114,19 +115,18 @@ function render0() {
   <div><b>1</b><h3>Pilih menu</h3><p>Buka website, pilih vendor kantin dan makanan yang kamu mau.</p></div>
   <div><b>2</b><h3>Bayar QRIS &amp; unggah bukti</h3><p>Scan QRIS, lalu unggah screenshot bukti bayar untuk verifikasi otomatis.</p></div>
   <div><b>3</b><h3>Isi nama</h3><p>Masukkan namamu, lalu kamu mendapat kode pesanan.</p></div>
-  <div><b>4</b><h3>Ambil</h3><p>Datang ke kantin Fasilkom, sebut nama atau tunjukkan kode ke vendor.</p></div></div></div></section>
-  <section class="sec" id="untuk-vendor"><div class="w"><div class="band"><div><h2>Vendor cukup pakai WhatsApp</h2><p>Tidak perlu aplikasi tambahan. Setiap pesanan yang sudah dibayar langsung masuk ke WA vendor, lengkap dengan nama pembeli, jam ambil, dan catatan.</p><button class="btn" style="margin-top:18px;background:var(--org)" onclick="go('panel')">Coba panel ketersediaan</button></div><div class="wa"><b>Pesanan K7R3</b><br>Nama: Budi<br>2x 10 sate ayam, 1x Lontong<br>Ambil jam 12:15<br>Catatan: tanpa pedas<br>Dibungkus · Sudah dibayar Rp31.000</div></div></div></section>`;
+  <div><b>4</b><h3>Ambil</h3><p>Datang ke kantin Fasilkom, sebut nama atau tunjukkan kode ke vendor.</p></div></div></div></section>`;
   }
 
   if (s.step === 'menu') {
     const btnTxt = s.busy ? 'Membuat pesanan…' : 'Lanjut bayar';
     a.innerHTML = `<div class="w pg"><button class="back" onclick="go('home')">‹ Semua vendor</button>${prog(1)}<h1>${esc(s.v.n)}</h1><p style="color:var(--muted);margin:0">${esc(s.v.d)}. Semua pesanan dibungkus.</p>
-  <div class="two"><div class="mgrid">` + s.v.m.map((m, i) => {
+  <div class="two"><div class="mlist">` + s.v.m.map((m, i) => {
       const q = s.cart[i] || 0;
       const ok = m[4] !== false;
-      return `<div class="item${ok ? '' : ' off'}"><div class="ph">${art(m[3], m[0])}</div><div><b>${esc(m[0])}</b><small>${esc(m[2])}</small><div class="pr">${rp(m[1])}</div></div><div class="qty">${!ok ? '<span class="hbs">Habis</span>' : q ? `<button onclick="chg(${i},-1)" aria-label="Kurangi ${esc(m[0])}">−</button><b>${q}</b><button onclick="chg(${i},1)" aria-label="Tambah ${esc(m[0])}">+</button>` : `<button class="add" onclick="chg(${i},1)">Tambah</button>`}</div></div>`;
+      return `<div class="item${ok ? '' : ' off'}"><div class="ph">${artItem(m[0], m[3])}</div><div><b>${esc(m[0])}</b><small>${esc(m[2])}</small><div class="pr">${rp(m[1])}</div></div><div class="qty">${!ok ? '<span class="hbs">Habis</span>' : q ? `<button onclick="chg(${i},-1)" aria-label="Kurangi ${esc(m[0])}">−</button><b>${q}</b><button onclick="chg(${i},1)" aria-label="Tambah ${esc(m[0])}">+</button>` : `<button class="add" onclick="chg(${i},1)">Tambah</button>`}</div></div>`;
     }).join('') + `</div>
-  <aside class="side card"><h3 style="margin-bottom:14px">Pesananmu</h3>${cnt() ? lines() + `<div class="row total"><span>Total</span><span>${rp(sum())}</span></div>` + form() : `<p style="color:var(--muted);margin:0">Belum ada pesanan. Tambah menu di sebelah kiri.</p>`}
+  <aside class="side card"><h3 style="margin-bottom:14px">Pesananmu</h3>${cnt() ? lines() + `<div class="row total"><span>Total</span><span>${rp(sum())}</span></div>` + form() : `<div class="empty">${pandaFace('md')}<p>Belum ada pesanan. Pandanya nungguin nih, tambah menu di sebelah kiri ya.</p></div>`}
   ${errBox()}<button class="btn full" id="pb" style="margin-top:18px" ${cnt() && !s.busy ? '' : 'disabled'} onclick="checkout()">${btnTxt}</button></aside></div></div>`;
     if (cnt()) {
       mb.className = 'mbar on';
@@ -166,7 +166,7 @@ function render0() {
     const shownCode = rev ? o.pickup_code : '••••';
     const msg = `Pesanan ${shownCode}\nNama: ${o.customer_name}\n${list}\nAmbil jam ${o.pickup_time}${o.note ? '\nCatatan: ' + o.note : ''}\nDibungkus · Sudah dibayar ${rp(o.total)}`;
 
-    a.innerHTML = `<div class="w pg">${prog(4)}<h1>${rev ? 'Tunjukkan kode ini ke vendor' : 'Pesanan terkirim'}</h1><div class="two"><div class="ticket"><div class="ph">${art(vendorImg, o.vendor_name)}</div><p>Pesanan atas nama <b>${esc(o.customer_name)}</b></p>${rev ? `<div class="code">${esc(o.pickup_code)}</div><p>Ambil jam <b>${esc(o.pickup_time)}</b> di ${esc(o.vendor_name)}</p><div class="cd-wrap"><div class="cd-pill">Kode hilang dalam <span id="cd-sec">${rem}</span> detik</div><div class="cd-bar"><i id="cd-fill" style="width:${pct}%"></i></div></div>` : `<div class="code masked" aria-label="Kode verifikasi tersembunyi">• • • •</div><p>Ambil jam <b>${esc(o.pickup_time)}</b> di ${esc(o.vendor_name)}</p><div class="reveal-box"><button class="btn full reveal-btn" onclick="openRevealModal()">Klik ini hanya ketika sudah mau ambil makanan</button><small style="opacity:.85">Kode verifikasi hanya muncul ${dur} detik. Setelah itu kode hilang dan pesanan otomatis lunas &amp; dihapus.</small></div>`}</div>
+    a.innerHTML = `<div class="w pg">${prog(4)}<h1>${rev ? 'Tunjukkan kode ini ke vendor' : 'Pesanan terkirim'}</h1><div class="two"><div class="ticket">${pandaFace('md bob')}<div class="ph">${art(vendorImg, o.vendor_name)}</div><p>Pesanan atas nama <b>${esc(o.customer_name)}</b></p>${rev ? `<div class="code">${esc(o.pickup_code)}</div><p>Ambil jam <b>${esc(o.pickup_time)}</b> di ${esc(o.vendor_name)}</p><div class="cd-wrap"><div class="cd-pill">Kode hilang dalam <span id="cd-sec">${rem}</span> detik</div><div class="cd-bar"><i id="cd-fill" style="width:${pct}%"></i></div></div>` : `<div class="code masked" aria-label="Kode verifikasi tersembunyi">• • • •</div><p>Ambil jam <b>${esc(o.pickup_time)}</b> di ${esc(o.vendor_name)}</p><div class="reveal-box"><button class="btn full reveal-btn" onclick="openRevealModal()">Klik ini hanya ketika sudah mau ambil makanan</button><small style="opacity:.85">Kode verifikasi hanya muncul ${dur} detik. Setelah itu kode hilang dan pesanan otomatis lunas &amp; dihapus.</small></div>`}</div>
   <div><div class="card"><h3 style="margin-bottom:14px">Pesananmu</h3>${oLines(o)}${oMeta(o)}<div class="row total"><span>Dibayar</span><span>${rp(o.total)}</span></div></div>
   <h3 style="margin:22px 0 10px">Yang diterima vendor lewat WhatsApp</h3><div class="wa"><b>Pesanan ${esc(shownCode)}</b><br>Nama: ${esc(o.customer_name)}<br>${esc(list)}<br>Ambil jam ${esc(o.pickup_time)}${o.note ? '<br>Catatan: ' + esc(o.note) : ''}<br>Dibungkus · Sudah dibayar ${rp(o.total)}</div>
   ${errBox()}
@@ -231,7 +231,7 @@ function drawV() {
   const L = V.filter(v => has(v.n + ' ' + v.d + ' ' + v.m.map(m => m[0]).join(' ')));
   vc.innerHTML = L.length
     ? L.map(v => `<button class="cat" onclick="pick('${esc(v.id)}')"><div class="ph">${art(v.k, v.n)}</div>${esc(v.n)}</button>`).join('')
-    : `<p class="empty">Tidak ada vendor yang cocok dengan "${esc(s.q)}".</p>`;
+    : emp(`Pandanya nggak nemu vendor "${esc(s.q)}". Coba kata lain ya.`);
 
   let M = [];
   if (q) {
@@ -241,8 +241,8 @@ function drawV() {
     M = V.map(v => [v, v.m.find(m => m[3] === v.k) || v.m[0]]).filter(pair => pair[1]);
   }
   mf.innerHTML = M.length
-    ? M.map(([v, m]) => { const off = m[4] === false; return `<button class="fav${off ? ' off' : ''}" onclick="pick('${esc(v.id)}')"><div class="ph">${art(m[3], m[0])}</div><b>${esc(m[0])}</b><small>${esc(v.n)} · ${rp(m[1])}</small>${off ? '<small>Habis</small>' : ''}</button>`; }).join('')
-    : `<p class="empty">Tidak ada menu yang cocok dengan "${esc(s.q)}".</p>`;
+    ? M.map(([v, m]) => { const off = m[4] === false; return `<button class="fav${off ? ' off' : ''}" onclick="pick('${esc(v.id)}')"><div class="ph">${artItem(m[0], m[3])}</div><b>${esc(m[0])}</b><small>${esc(v.n)} · ${rp(m[1])}</small>${off ? '<small>Habis</small>' : ''}</button>`; }).join('')
+    : emp(`Pandanya nggak nemu menu "${esc(s.q)}". Coba kata lain ya.`);
 }
 
 /* ---------- alur pesanan: checkout -> upload bukti OCR -> isi nama -> reveal ---------- */
@@ -464,9 +464,10 @@ async function boot() {
   loadErr = '';
   render();
   try {
-    const [vendors, favorites] = await Promise.all([API.getVendors(), API.getFavorites(3)]);
+    const [vendors, favorites] = await Promise.all([API.getVendors(), API.getFavorites(12)]);
     V = vendors.map(toV);
-    FAV = favorites;
+    // hanya menu yang punya foto asli, ambil 3 teratas
+    FAV = favorites.filter(f => hasPhoto(f.item_name, f.image_key)).slice(0, 3);
   } catch (e) {
     loadErr = e.message;
   }
