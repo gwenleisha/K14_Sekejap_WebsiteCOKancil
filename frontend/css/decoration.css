@@ -1,7 +1,7 @@
 /* ============================================================
    Dekorasi Sekejap — motif makanan khusus di hero
    Pasang di <head>:
-     <link rel="stylesheet" href="css/deco.css">
+     <link rel="stylesheet" href="css/decoration.css">
    Butuh file pendamping: css/motif.svg
    ============================================================ */
 
@@ -77,3 +77,38 @@ header::after {
   mask: var(--motif) 0 0 / 340px repeat, var(--fade);
   mask-composite: intersect;
 }
+
+/* ============================================================
+   Kunci tema gelap (abaikan mode terang perangkat)
+   ============================================================ */
+:root {
+  --bg: #241A12; --surface: #33261A; --ink: #F6EBD6; --muted: #C2AD8C;
+  --c1: #4A5232; --c2: #59663B; --c3: #6C7B47; --accent: #F0B27A; --accent-ink: #2A1A0C;
+  --line: #4A3828; --org: #F08A4B; --sand: #5A4429; --pb: #0E0906;
+  --sh: 0 14px 30px -14px rgba(0, 0, 0, .7);
+}
+
+/* ---- Widget (favorit, menu, cara kerja) selalu cream ---- */
+.fav, .mlist, .how div { background: #FBF3DF; }
+.fav b, .mlist .item b, .mlist .pr, .how div h3 { color: #3A2A1B; }
+.fav small, .mlist .item small, .how div p { color: #7A6650; }
+.mlist .item { border-color: rgba(58, 42, 27, .14); }
+
+/* ===== Kuping panda di atas tiap kartu (gundukan + isian dalam lebih terang) ===== */
+.fav,.how>div,.card,.mgrid .item{position:relative}
+.fav::before,.fav::after,
+.how>div::before,.how>div::after,
+.card::before,.card::after,
+.mgrid .item::before,.mgrid .item::after{
+  content:"";
+  position:absolute; top:-13px;
+  width:30px; height:16px;
+  border-radius:30px 30px 0 0;
+  background:radial-gradient(13px 13px at 50% 112%, #a3906e 0 56%, #15110d 62%);
+  transform-origin:50% 100%;
+  transition:transform .25s;
+}
+.fav::before,.how>div::before,.card::before,.mgrid .item::before{left:28px; right:auto}
+.fav::after,.how>div::after,.card::after,.mgrid .item::after{right:28px; left:auto}
+.fav:hover::before,.how>div:hover::before,.card:hover::before,.mgrid .item:hover::before{transform:rotate(-14deg)}
+.fav:hover::after,.how>div:hover::after,.card:hover::after,.mgrid .item:hover::after{transform:rotate(14deg)}

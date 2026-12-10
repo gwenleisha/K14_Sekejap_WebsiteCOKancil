@@ -7,12 +7,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap">
 <style>
 :root{
-  --bg:#FBF3DF; --ink:#3A2A1B; --muted:#7A6650; --org:#F08A4B;
-  --surface:#FFFBF0; --line:#E9DBB9; --pb:#2B2623;
-}
-@media (prefers-color-scheme:dark){
-  :root{--bg:#241A12; --ink:#F6EBD6; --muted:#C2AD8C; --org:#F08A4B;
-    --surface:#33261A; --line:#4A3828; --pb:#0E0906;}
+  --bg:#241A12; --ink:#F6EBD6; --muted:#C2AD8C; --org:#F08A4B;
+  --surface:#33261A; --line:#4A3828; --pb:#0E0906;
 }
 *{box-sizing:border-box;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;
@@ -75,17 +71,12 @@ h1{font-size:clamp(46px,8.5vw,116px);margin:16px 0 24px}
   .strip .s img{width:100%;height:100%;object-fit:cover}
 }
 @media (min-width:821px){ .strip{display:none} }
-
-@media (prefers-reduced-motion:reduce){
-  *{animation:none!important}
-  .reveal,.hl,.poly,.peekwrap{opacity:1!important}
-}
+@media (prefers-reduced-motion:reduce){ *{animation:none!important} .reveal,.hl,.poly,.peekwrap{opacity:1!important} }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="dots"></div>
-
   <div class="poly p1"><img src="assets/img/katsu.webp" alt="Chicken katsu"></div>
   <div class="poly p2"><img src="assets/img/ayambakar.webp" alt="Ayam"></div>
   <div class="poly p3"><img src="assets/img/cumi.webp" alt="Cumi"></div>
@@ -98,7 +89,6 @@ h1{font-size:clamp(46px,8.5vw,116px);margin:16px 0 24px}
 <ellipse cx="50" cy="64" rx="5.5" ry="3.8" fill="var(--pb)"/>
 <path d="M50 67.5v2.5M50 70q-4 5 -8.5 1.5M50 70q4 5 8.5 1.5" stroke="var(--pb)" stroke-width="2" fill="none" stroke-linecap="round"/>
 <ellipse cx="22" cy="67" rx="6.5" ry="4.2" fill="#F7A8A8" opacity=".75"/><ellipse cx="78" cy="67" rx="6.5" ry="4.2" fill="#F7A8A8" opacity=".75"/></g></g><g class="paw l"><ellipse cx="38" cy="100" rx="15" ry="11" fill="var(--pb)"/><g fill="#5b4d47"><circle cx="32" cy="95" r="1.8"/><circle cx="38" cy="93" r="1.8"/><circle cx="44" cy="95" r="1.8"/></g></g><g class="paw r"><ellipse cx="102" cy="100" rx="15" ry="11" fill="var(--pb)"/><g fill="#5b4d47"><circle cx="96" cy="95" r="1.8"/><circle cx="102" cy="93" r="1.8"/><circle cx="108" cy="95" r="1.8"/></g></g></svg></div>
-
   <div class="center">
     <div class="logo reveal" style="--d:.05s"><svg class="pd" viewBox="0 0 100 100" aria-hidden="true"><g class="ear"><circle cx="22" cy="26" r="15" fill="var(--pb)"/><circle cx="22" cy="27" r="7" fill="#5b4d47"/></g><g class="ear r"><circle cx="78" cy="26" r="15" fill="var(--pb)"/><circle cx="78" cy="27" r="7" fill="#5b4d47"/></g>
 <ellipse cx="50" cy="57" rx="41" ry="36" fill="#fffdf6" stroke="#e6d9b8" stroke-width="2"/>
