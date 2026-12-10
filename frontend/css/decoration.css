@@ -1,0 +1,79 @@
+/* ============================================================
+   Dekorasi Sekejap — motif makanan khusus di hero
+   Pasang di <head>:
+     <link rel="stylesheet" href="css/deco.css">
+   Butuh file pendamping: css/motif.svg
+   ============================================================ */
+
+:root {
+  --deco: #6b4e2e;                 /* warna motif (mode terang) */
+  --motif: url("motif.svg");       /* pola makanan: sate, mie, boba, nasi, paw */
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --deco: #efe0c2; }
+}
+:root[data-theme="dark"] { --deco: #efe0c2; }
+
+/* ---- Header nav: latar lebih solid + pembatas bercahaya ---- */
+header {
+  position: sticky;
+  z-index: 6;
+  background: color-mix(in srgb, var(--bg) 95%, transparent);
+  border-bottom: 0;
+}
+header::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px 0;
+  height: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--org) 85%, transparent) 22%,
+    var(--accent) 50%,
+    color-mix(in srgb, var(--org) 85%, transparent) 78%,
+    transparent
+  );
+  box-shadow:
+    0 0 14px 1px color-mix(in srgb, var(--org) 55%, transparent),
+    0 1px 10px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+/* ---- Hero: latar sedikit lebih muda + pembatas gradasi samar ---- */
+.hero2 { position: relative; }
+.hero2::before {
+  content: "";
+  position: absolute;
+  inset: -40px -10vw 0 -10vw;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, .065),
+      rgba(255, 255, 255, .035) 55%,
+      transparent 92%
+    ),
+    radial-gradient(
+      60% 74% at 62% 40%,
+      color-mix(in srgb, var(--org) 10%, transparent),
+      transparent 70%
+    );
+}
+
+/* ---- Motif makanan: hanya di hero, memudar ke bawah ---- */
+.hero2::after {
+  content: "";
+  position: absolute;
+  inset: -40px -10vw 0 -10vw;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .06;
+  background: var(--deco);
+  --fade: linear-gradient(180deg, #000 72%, transparent);
+  -webkit-mask: var(--motif) 0 0 / 340px repeat, var(--fade);
+  -webkit-mask-composite: source-in;
+  mask: var(--motif) 0 0 / 340px repeat, var(--fade);
+  mask-composite: intersect;
+}
