@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, selectinload
 from ..config import settings
 from ..database import SessionLocal
 from ..models import MenuItem, Order, OrderItem, OrderStatus, UsedReceipt, Vendor
-from . import receipt
+from . import receipt, whatsapp
 from .schemas import (
     FavoriteOut,
     MenuItemOut,
@@ -418,7 +418,8 @@ def get_receipt_path(db: Session, token: str) -> Path:
 
 
 def submit_customer(db: Session, token: str, name: str) -> OrderOut:
-    """Simpan nama pembeli setelah bukti bayar terverifikasi dan buat kode ambil 4 karakter."""
+    """Simpan nama pembeli setelah bukti bayar terverifikasi, buat kode ambil 4 karakter,
+    lalu kirim pesanannya ke WhatsApp vendor."""
     order = _load_order(db, token)
     _expire_if_needed(db, order)
     if order.status == OrderStatus.EXPIRED:
@@ -440,6 +441,7 @@ def submit_customer(db: Session, token: str, name: str) -> OrderOut:
                 menu_item.order_count += it.quantity
 
     db.commit()
+    whatsapp.notify_vendor_async(order.token)
     return _order_out(order)
 
 

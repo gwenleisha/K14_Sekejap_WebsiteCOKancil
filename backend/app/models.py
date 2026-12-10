@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -76,6 +76,12 @@ class Order(Base):
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     revealed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     reveal_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+    # WhatsApp ke vendor (diisi pengguna/whatsapp.py setelah nama pembeli diisi)
+    wa_status: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    wa_info: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    wa_message: Mapped[str | None] = mapped_column(Text, nullable=True)
+    wa_sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     vendor: Mapped[Vendor] = relationship()
     items: Mapped[list[OrderItem]] = relationship(

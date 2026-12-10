@@ -57,5 +57,9 @@ class Settings:
         o.strip() for o in os.getenv("CORS_ORIGINS", "*").split(",") if o.strip()
     )
 
+    # WhatsApp otomatis ke vendor lewat Fonnte. Token kosong = pesanan tidak dikirim otomatis.
+    fonnte_token: str = os.getenv("FONNTE_TOKEN", "").strip()
+    fonnte_url: str = os.getenv("FONNTE_URL", "https://api.fonnte.com/send")
+
 
 settings = Settings()

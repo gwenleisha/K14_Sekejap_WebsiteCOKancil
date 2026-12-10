@@ -81,6 +81,10 @@ def init_db() -> None:
                         "receipt_tx_ref": "VARCHAR(80)",
                         "receipt_amount": "INTEGER",
                         "receipt_date": "VARCHAR(20)",
+                        "wa_status": "VARCHAR(20)",
+                        "wa_info": "VARCHAR(255)",
+                        "wa_message": "TEXT",
+                        "wa_sent_at": "DATETIME",
                     }
                     for col, col_type in required_cols.items():
                         if col not in order_cols:
