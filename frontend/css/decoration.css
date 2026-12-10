@@ -69,7 +69,7 @@ header::after {
   inset: -40px -10vw 0 -10vw;
   z-index: -1;
   pointer-events: none;
-  opacity: .14;
+  opacity: .5;
   background: var(--deco);
   --fade: linear-gradient(180deg, #000 72%, transparent);
   -webkit-mask: var(--motif) 0 0 / 340px repeat, var(--fade);
